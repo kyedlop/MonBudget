@@ -229,8 +229,12 @@ th.subhdr.is-actual-current{
 }
 /* Couleurs spécifiques pour le mois en cours */
 td.cur-expense{color:var(--navy)!important;font-weight:400!important}
-td.cur-provision{color:var(--orange)!important;font-weight:400!important}
+td.cur-expense-over{color:#b91c1c!important;font-weight:700!important}
+td.cur-provision{color:#4f6d9a!important;font-weight:400!important}
 td.cur-cumul{color:var(--navy)!important;font-weight:400!important}
+
+/* Alternance de fond pour les postes selon les 2 premiers chiffres du code */
+tr.cat-even-bg td{background:#f4f6f9}
 
 /* Indicateurs Dispo / Planifié et tableau PAS / Mutuelle / Solde sur 2 lignes */
 th.top-kpi-hdr{
@@ -298,6 +302,9 @@ tr.subrow td{
   padding-top:3.5px;
   padding-bottom:3.5px;
   font-size:12px;
+}
+tr.subrow-first td{
+  border-top:2px solid #000000!important;
 }
 tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align:top}
 .hist-box{padding:5px 7px;border-radius:8px;background:#fff;border:1px solid #e2e8f4}
@@ -426,7 +433,7 @@ tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align
   .wrap{padding-top:10px}
 }
 @media(max-width:720px){
-  .month-col-0,.month-col-2{display:none!important}
+  .month-col-1,.month-col-2{display:none!important}
   table.budget-table{min-width:0!important}
   .cat-cell{min-width:150px}
   .grid{grid-template-columns:1fr 1fr;gap:8px}
@@ -548,18 +555,18 @@ function isOlderThan12Months(monthId){
   const [y,m]=monthId.split('-').map(Number);
   const [cy,cm]=currentMonthId.split('-').map(Number);
   const diff=(cy*12+cm)-(y*12+m);
-  return diff>=12;
+  return diff>=9;
 }
 
 function getVisibleMonths(){
   const ms=months();
   if(!ms.length) return [];
   let idx=ms.findIndex(m=>m.id===selectedMonth);
-  if(idx<0) idx=ms.length-1;
+  if(idx<0) idx=0;
   return [
-    idx-1>=0 ? ms[idx-1] : null,
     ms[idx],
-    idx+1<ms.length ? ms[idx+1] : null
+    idx+1<ms.length ? ms[idx+1] : null,
+    idx+2<ms.length ? ms[idx+2] : null
   ];
 }
 
@@ -693,7 +700,7 @@ function suiviBudget(){
   const canPrev=idx>0;
   const canNext=idx>=0 && idx<ms.length-1;
   const vis=getVisibleMonths();
-  const centerMonth=vis[1];
+  const centerMonth=vis[0];
   const centerId=centerMonth?.id||selectedMonth;
   const prov=provisionsTotal(centerId);
   const bal=netSalary(centerId)-prov;
@@ -713,7 +720,7 @@ function suiviBudget(){
         <span class="range-label">${esc(centerMonth?centerMonth.label:'')}</span>
         <button type="button" id="nextMonthBtn" ${canNext?'':'disabled'} title="Mois suivant" aria-label="Mois suivant">→</button>
       </div>
-      <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">Mois suivant</button>
+      <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter une période">+ Période</button>
     </div>
   </div>
 
@@ -742,7 +749,7 @@ function suiviBudget(){
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
             const canDel=m&&isOlderThan12Months(m.id)&&ms.length>1;
-            const cls=`month-group month-col-${i} ${i===0?'is-prev':i===1?'is-selected':'is-next'} ${isCur?'is-actual-current cur-top cur-left cur-right':''}`;
+            const cls=`month-group month-col-${i} ${i===0?'is-selected':'is-next'} ${isCur?'is-actual-current cur-top cur-left cur-right':''}`;
             return `<th colspan="3" class="${cls}">
               <span class="month-hdr-inner">
                 <span>${m?esc(m.label):'—'}</span>
@@ -820,7 +827,10 @@ function suiviBudget(){
             c.monthlyProvisions[m.id]=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[m.id]),0);
           }
         });
-        return `<tr>
+        const codeStr=catCode(c,ci);
+        const firstTwo=parseInt(String(codeStr).slice(0,2),10);
+        const isEvenCode=Number.isFinite(firstTwo)&&(firstTwo%2===0);
+        return `<tr class="${isEvenCode?'cat-even-bg':''}">
           <td class="cat-cell">
             <div class="catname-wrap">
               <input type="checkbox" class="cat-check" data-cat-check="${esc(c.id)}" ${isChecked?'checked':''} ${disableCheck?'disabled':''} title="Cocher 2 postes pour un transfert">
@@ -837,7 +847,7 @@ function suiviBudget(){
             const exp=num(c.monthlyExpenses[m.id]);
             const prv=hasSubs?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[m.id]),0):num(c.monthlyProvisions[m.id]);
             return `
-              <td class="num month-start month-col-${i} ${isCur?'cur-left cur-expense':curCls} ${botCls}">${fmt(exp)}</td>
+              <td class="num month-start month-col-${i} ${isCur?('cur-left '+(exp>prv+0.004?'cur-expense-over':'cur-expense')):curCls} ${botCls}">${fmt(exp)}</td>
               <td class="num readonly-provision month-col-${i} ${isCur?'cur-provision':curCls} ${botCls}">${fmt(prv)}</td>
               <td class="num month-col-${i} ${cumulClass(cum)} ${isCur?'cur-cumul cur-right':curCls} ${botCls}">${fmt(cum)}</td>
             `;
@@ -895,7 +905,7 @@ function suiviBudget(){
         </tr>
         ${(c.subposts||[]).map((p,si)=>{
           const isVeryLast=isLastCat&&si===c.subposts.length-1;
-          return `<tr class="${isExpanded?'':'hide'} subrow" data-subrow="${esc(c.id)}">
+          return `<tr class="${isExpanded?'':'hide'} subrow ${si===0?'subrow-first':''}" data-subrow="${esc(c.id)}">
             <td style="padding-left:44px"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</td>
             ${vis.map((m,mi)=>{
               const isCur=m&&m.id===currentMonthId;
@@ -1090,7 +1100,7 @@ function openCatFilterModal(){
 
 function openExpenseFilterModal(){
   const vis=getVisibleMonths();
-  const centerId=vis[1]?.id||selectedMonth;
+  const centerId=vis[0]?.id||selectedMonth;
   const listHtml=data.categories.map((c,ci)=>{
     const exp=num(c.monthlyExpenses[centerId]);
     const checked=expenseFilterMode==='custom'?!hiddenExpenseCatIds.has(c.id):true;
