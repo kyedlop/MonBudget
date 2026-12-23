@@ -25,6 +25,8 @@
   --teal-ink:#1e6e75;
   --accent:#526fe5;
   --dark-frame:#1e293b;
+  --navy:#1e3a8a;
+  --orange:#c2410c;
   --shadow:0 10px 30px rgba(39,55,88,.06);
 }
 *{box-sizing:border-box}
@@ -58,7 +60,7 @@ button.danger{background:var(--red);color:var(--red-ink)}
 
 .wrap{max-width:1420px;margin:auto;padding:12px clamp(10px,2.2vw,24px) 64px}
 
-/* Barre de navigation unique avec onglets à gauche et Importer/Exporter à droite */
+/* Barre de navigation unique avec onglets à gauche et Importer/Sauvegarder à droite */
 .nav-bar{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   padding:5px 6px;background:#e6ecf7;border-radius:14px;margin:0 0 6px;
@@ -77,6 +79,28 @@ button.danger{background:var(--red);color:var(--red-ink)}
   border:1px solid var(--line);background:white;border-radius:9px;padding:7px 10px;color:var(--ink);min-width:0
 }
 .field select{min-width:150px}
+
+/* Barre des variantes SAP */
+.variant-bar{
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--line);border-radius:13px;
+  padding:6px 10px;margin:0 0 10px;box-shadow:0 3px 10px rgba(39,55,88,.04);
+}
+.variant-title{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.variant-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#f1f5fd;border:1px solid #d9e4f7;border-radius:99px;
+  padding:3px 5px 3px 10px;font-size:12px;color:#2c3f73;font-weight:600;
+}
+.variant-chip.active{background:#e0e7ff;border-color:#526fe5;color:#1e3a8a}
+.variant-chip button.var-apply{
+  background:transparent;padding:0;color:inherit;font-weight:600;font-size:12px;
+}
+.variant-chip button.var-del{
+  background:var(--red);color:var(--red-ink);padding:1px 5px;border-radius:99px;font-size:11px;line-height:1.1;min-width:0;
+}
+.variant-bar .var-save-btn{padding:5px 10px;font-size:12px;border-radius:9px}
+.variant-bar .var-clear-btn{padding:5px 9px;font-size:12px;border-radius:9px}
 
 /* Navigation des 3 mois */
 .month-nav{
@@ -150,26 +174,62 @@ th.month-group.is-selected{
   background:linear-gradient(180deg,#ebefff 0%,#e2e8ff 100%);
   color:#2b41a0;
 }
+
+/* Ligne d'indicateurs PAS, Mutuelle, Solde */
+th.kpi-hdr{
+  background:#f8faff;
+  padding:4px 6px;
+  font-size:11px;
+  font-weight:500;
+  color:#475569;
+  text-align:center;
+  border-left:2px solid #dfe6f3;
+}
+.kpi-strip{
+  display:flex;align-items:center;justify-content:space-around;gap:6px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;
+}
+.kpi-pill{
+  display:inline-flex;align-items:center;gap:3px;
+  background:#fff;border:1px solid #e2e8f4;border-radius:6px;padding:1.5px 6px;
+  white-space:nowrap;
+}
+.kpi-pill .k-lbl{color:#64748b;font-weight:500}
+.kpi-pill .k-val{color:#1e293b;font-weight:600}
+.kpi-pill .k-val.pos{color:var(--green-ink)}
+.kpi-pill .k-val.neg{color:var(--red-ink)}
+.toggle-kpi-btn{
+  padding:1px 6px!important;min-width:20px!important;font-size:12px!important;
+  border-radius:6px!important;background:rgba(255,255,255,.75)!important;color:#334155!important;line-height:1.1;
+}
+
 td.month-start,th.month-start{border-left:2px solid #dfe6f3}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th.subhdr{font-size:11px;color:#738099;background:#fafbfe;padding:4px 8px;font-weight:500}
 
-/* Encadrement gras et foncé de la colonne de la période en cours */
+/* Encadrement de la période en cours (SANS gras sur les montants) */
 .cur-top{border-top:2.5px solid var(--dark-frame)!important}
 .cur-left{border-left:2.5px solid var(--dark-frame)!important}
 .cur-right{border-right:2.5px solid var(--dark-frame)!important}
 .cur-bottom{border-bottom:2.5px solid var(--dark-frame)!important}
-.is-actual-current{font-weight:700!important;color:#111827}
+.is-actual-current{font-weight:400!important;color:#111827}
 th.month-group.is-actual-current{
   background:linear-gradient(180deg,#e0e7ff 0%,#d1dcff 100%)!important;
   color:var(--dark-frame)!important;
   font-weight:800!important;
+}
+th.kpi-hdr.is-actual-current{
+  background:#eef2ff!important;
+  color:var(--dark-frame)!important;
 }
 th.subhdr.is-actual-current{
   background:#e8eeff!important;
   color:var(--dark-frame)!important;
   font-weight:700!important;
 }
+/* Couleurs spécifiques pour le mois en cours */
+td.cur-expense{color:var(--navy)!important;font-weight:400!important}
+td.cur-provision{color:var(--orange)!important;font-weight:400!important}
 
 .muted{color:var(--muted)}
 .pill{display:inline-block;padding:2px 6px;border-radius:99px;font-size:10.5px;background:var(--lav);color:var(--lav-ink);font-weight:500}
@@ -291,6 +351,16 @@ tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align
   height:35px;
 }
 
+/* Choix Cloud (Local / Google Drive / OneDrive) */
+.cloud-grid{display:grid;gap:9px;margin:4px 0}
+.cloud-opt{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+  background:#f8faff;color:var(--ink);font-weight:600;
+}
+.cloud-opt:hover{background:#eef3ff;border-color:#c7d6fa}
+.cloud-opt .c-sub{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:2px}
+
 /* Modal / Popup */
 .modal-backdrop{position:fixed;inset:0;background:rgba(24,33,54,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(2px)}
 .modal{background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(24,33,54,.22);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px}
@@ -330,13 +400,13 @@ tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align
     <button data-tab="settings">Paramètres</button>
   </div>
   <div class="nav-actions">
-    <button class="pastel-teal-btn" id="importBtn">Importer JSON</button>
-    <button class="primary" id="exportBtn">Exporter une sauvegarde</button>
+    <button class="pastel-teal-btn" id="importBtn">Importer Sauvegarde</button>
+    <button class="primary" id="exportBtn">Sauvegarder</button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
 </nav>
-<div class="status" id="status">Aucun fichier importé. Importez votre budget JSON pour commencer.</div>
-<main id="app"><div class="empty">Importez votre fichier JSON pour afficher votre budget.</div></main>
+<div class="status" id="status">Aucun fichier importé. Importez votre sauvegarde JSON pour commencer.</div>
+<main id="app"><div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div></main>
 </div>
 <div id="flyoverRoot"></div>
 <div id="modalRoot"></div>
@@ -346,11 +416,13 @@ const KEY='monbudget.data.v1';
 const now=new Date();
 const currentMonthId=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 let data=null,tab='budget',selectedMonth=currentMonthId;
-let selectedTransferCats=[]; // Max 2 postes cochés pour transfert rapide
-let expandedCats=new Set();  // Catégories dont les sous-postes sont dépliés
-let hiddenCatIds=new Set();  // Filtre colonne "Poste de dépense"
-let expenseFilterMode='all'; // 'all' | 'nonzero' | 'zero' | 'custom'
-let hiddenExpenseCatIds=new Set(); // Utilisé si expenseFilterMode==='custom'
+let selectedTransferCats=[];
+let expandedCats=new Set();
+let hiddenCatIds=new Set();
+let expenseFilterMode='all';
+let hiddenExpenseCatIds=new Set();
+let activeVariantName=null;
+let showKpiRow=true;
 
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n)||0);
@@ -360,9 +432,9 @@ const monthLabel=id=>data?.months.find(m=>m.id===id)?.label||id;
 const months=()=>data?.months||[];
 const cat=id=>data.categories.find(c=>c.id===id);
 
-/* Numérotation stable (persistée dans .code pour ne pas renuméroter après suppression) */
 function ensureStableCodes(){
   if(!data || !Array.isArray(data.categories)) return;
+  if(!Array.isArray(data.filterVariants)) data.filterVariants=[];
   data.categories.forEach((c,ci)=>{
     if(!c.code){
       c.code=String((ci+1)*10).padStart(3,'0');
@@ -422,7 +494,6 @@ function shell(extra='',showMonth=true){
   return `<div class="toolbar"><div class="toolbar-actions">${showMonth?`<div class="field"><label for="monthSelect">Mois</label><select id="monthSelect">${monthOptions()}</select></div>`:''}${extra}</div></div>`;
 }
 
-/* Vérifie si une période est strictement antérieure à 12 mois par rapport au mois en cours */
 function isOlderThan12Months(monthId){
   if(!monthId) return false;
   const [y,m]=monthId.split('-').map(Number);
@@ -431,7 +502,6 @@ function isOlderThan12Months(monthId){
   return diff>=12;
 }
 
-/* Fenêtre des 3 mois avec le mois sélectionné (par défaut le mois en cours) au milieu */
 function getVisibleMonths(){
   const ms=months();
   if(!ms.length) return [];
@@ -444,7 +514,6 @@ function getVisibleMonths(){
   ];
 }
 
-/* Flyover Transfert */
 function updateFlyover(){
   const root=$('#flyoverRoot');
   if(!root) return;
@@ -467,7 +536,6 @@ function updateFlyover(){
   };
 }
 
-/* Modal helpers */
 function openModal(title,bodyHtml,footerHtml,onMount){
   closeModal();
   const root=$('#modalRoot');
@@ -479,7 +547,7 @@ function openModal(title,bodyHtml,footerHtml,onMount){
 function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
 
 function render(){
-  if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier JSON pour afficher votre budget.</div>';updateFlyover();return}
+  if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div>';updateFlyover();return}
   ensureStableCodes();
   if(!['budget','manage-categories','settings'].includes(tab)) tab='budget';
   selectedTransferCats=selectedTransferCats.filter(id=>data.categories.some(c=>c.id===id)).slice(0,2);
@@ -496,7 +564,6 @@ function cumulClass(val){
   return '';
 }
 
-/* Calcule l'historique des mouvements (Histo + dépenses + transferts) avec le suivi du Cumulé (avant → après) */
 function getMovementsFor(categoryId,monthId){
   const c=cat(categoryId);
   if(!c) return [];
@@ -567,6 +634,10 @@ function passesExpenseFilter(c,centerMonthId){
   return true;
 }
 
+function hasAnyActiveFilter(){
+  return hiddenCatIds.size>0 || expenseFilterMode!=='all';
+}
+
 function suiviBudget(){
   const ms=months();
   const idx=ms.findIndex(m=>m.id===selectedMonth);
@@ -582,6 +653,8 @@ function suiviBudget(){
   const maxChecked=selectedTransferCats.length>=2;
   const catFilterActive=hiddenCatIds.size>0;
   const expFilterActive=expenseFilterMode!=='all';
+  const variants=data.filterVariants||[];
+  const headerRowSpan=showKpiRow?3:2;
 
   return `<div class="toolbar">
     <div class="toolbar-actions">
@@ -591,9 +664,17 @@ function suiviBudget(){
         <span class="range-label">${esc(centerMonth?centerMonth.label:'')}</span>
         <button type="button" id="nextMonthBtn" ${canNext?'':'disabled'} title="Mois suivant" aria-label="Mois suivant">→</button>
       </div>
-      <button class="pastel-lav-btn" id="addTransfer" title="Transférer entre les 2 postes cochés" aria-label="Transférer">⇄ Transfert${selectedTransferCats.length?` (${selectedTransferCats.length}/2)`:''}</button>
       <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">Mois suivant</button>
     </div>
+  </div>
+  <div class="variant-bar" aria-label="Variantes de filtres">
+    <span class="variant-title">Variantes :</span>
+    ${variants.map(v=>`<span class="variant-chip ${activeVariantName===v.name?'active':''}">
+      <button type="button" class="var-apply" data-apply-variant="${esc(v.name)}" title="Appliquer la variante ${esc(v.name)}">${esc(v.name)}</button>
+      <button type="button" class="var-del" data-delete-variant="${esc(v.name)}" title="Supprimer la variante ${esc(v.name)}">×</button>
+    </span>`).join('')}
+    <button type="button" class="pastel-lav-btn var-save-btn" id="saveVariantBtn" title="Sauvegarder les filtres actuels dans une variante">💾 Sauvegarder variante</button>
+    <button type="button" class="soft var-clear-btn" id="clearAllFiltersBtn" title="Effacer tous les filtres" ${hasAnyActiveFilter()?'':'disabled'}>✕ Effacer filtres</button>
   </div>
   <section class="grid" style="margin-bottom:12px">
     <div class="card metric pastel-yellow">
@@ -611,7 +692,7 @@ function suiviBudget(){
     <table class="budget-table">
       <thead>
         <tr>
-          <th rowspan="2" class="cat-cell">
+          <th rowspan="${headerRowSpan}" class="cat-cell">
             <div class="cat-hdr-inner">
               <span>Poste de dépense</span>
               <span class="expand-btns">
@@ -628,25 +709,44 @@ function suiviBudget(){
             return `<th colspan="3" class="${cls}">
               <span class="month-hdr-inner">
                 <span>${m?esc(m.label):'—'}</span>
+                <button type="button" class="toggle-kpi-btn" id="toggleKpiBtn_${i}" data-toggle-kpi title="${showKpiRow?'Masquer la ligne PAS / Mutuelle / Solde':'Afficher la ligne PAS / Mutuelle / Solde'}">${showKpiRow?'−':'+'}</button>
                 ${canDel?`<button type="button" class="del-month-btn" data-delete-month="${esc(m.id)}" title="Supprimer la période ${esc(m.label)}" aria-label="Supprimer la période">🗑</button>`:''}
               </span>
             </th>`;
           }).join('')}
-          <th rowspan="2" style="text-align:center;border-left:2px solid #dfe6f3">Actions</th>
+          <th rowspan="${headerRowSpan}" style="text-align:center;border-left:2px solid #dfe6f3">Actions</th>
         </tr>
+        ${showKpiRow?`<tr>
+          ${vis.map((m,i)=>{
+            const isCur=m&&m.id===currentMonthId;
+            const cls=`kpi-hdr month-col-${i} ${isCur?'is-actual-current cur-left cur-right':''}`;
+            if(!m) return `<th colspan="3" class="${cls}">—</th>`;
+            const s=salaryFor(m.id);
+            const pasVal=num(s.prelevementSource);
+            const mutVal=num(s.mutuelle);
+            const soldeVal=netSalary(m.id)-provisionsTotal(m.id);
+            return `<th colspan="3" class="${cls}">
+              <div class="kpi-strip">
+                <span class="kpi-pill"><span class="k-lbl">PAS:</span><span class="k-val">${fmt(pasVal)}</span></span>
+                <span class="kpi-pill"><span class="k-lbl">Mutuelle:</span><span class="k-val">${fmt(mutVal)}</span></span>
+                <span class="kpi-pill"><span class="k-lbl">Solde:</span><span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span></span>
+              </div>
+            </th>`;
+          }).join('')}
+        </tr>`:''}
         <tr>
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
             const curCls=isCur?'is-actual-current':'';
             return `
-              <th class="num subhdr month-start month-col-${i} ${curCls} ${isCur?'cur-left':''}">Cumulé</th>
-              <th class="num subhdr month-col-${i} ${curCls}">
+              <th class="num subhdr month-start month-col-${i} ${curCls} ${isCur?'cur-left':''}">
                 <span class="subhdr-inner">
                   <span>Dépense</span>
                   <button type="button" class="filter-btn ${expFilterActive?'active':''}" data-filter-expense title="Filtrer la colonne Dépense">⛃</button>
                 </span>
               </th>
-              <th class="num subhdr month-col-${i} ${curCls} ${isCur?'cur-right':''}">Provision</th>
+              <th class="num subhdr month-col-${i} ${curCls}">Provision</th>
+              <th class="num subhdr month-col-${i} ${curCls} ${isCur?'cur-right':''}">Cumulé</th>
             `;
           }).join('')}
         </tr>
@@ -682,9 +782,9 @@ function suiviBudget(){
             const exp=num(c.monthlyExpenses[m.id]);
             const prv=hasSubs?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[m.id]),0):num(c.monthlyProvisions[m.id]);
             return `
-              <td class="num month-start month-col-${i} ${cumulClass(cum)} ${curCls} ${isCur?'cur-left':''} ${botCls}">${fmt(cum)}</td>
-              <td class="num month-col-${i} ${curCls} ${botCls}">${fmt(exp)}</td>
-              <td class="num readonly-provision month-col-${i} ${curCls} ${isCur?'cur-right':''} ${botCls}">${fmt(prv)}</td>
+              <td class="num month-start month-col-${i} ${isCur?'cur-left cur-expense':curCls} ${botCls}">${fmt(exp)}</td>
+              <td class="num readonly-provision month-col-${i} ${isCur?'cur-provision':curCls} ${botCls}">${fmt(prv)}</td>
+              <td class="num month-col-${i} ${cumulClass(cum)} ${curCls} ${isCur?'cur-right':''} ${botCls}">${fmt(cum)}</td>
             `;
           }).join('')}
           <td style="border-left:2px solid #dfe6f3">
@@ -744,10 +844,9 @@ function suiviBudget(){
             <td style="padding-left:44px"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</td>
             ${vis.map((m,mi)=>{
               const isCur=m&&m.id===currentMonthId;
-              const curCls=isCur?'is-actual-current':'';
               const botCls=(isCur&&isVeryLast)?'cur-bottom':'';
               if(!m) return `<td class="num muted month-start month-col-${mi}">—</td><td class="num muted month-col-${mi}">—</td><td class="num muted month-col-${mi}">—</td>`;
-              return `<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td><td class="num muted month-col-${mi} ${botCls}">—</td><td class="num month-col-${mi} ${curCls} ${isCur?'cur-right':''} ${botCls}">${fmt(p.monthlyValues?.[m.id])}</td>`;
+              return `<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td><td class="num month-col-${mi} ${isCur?'cur-provision':''} ${botCls}">${fmt(p.monthlyValues?.[m.id])}</td><td class="num muted month-col-${mi} ${isCur?'cur-right':''} ${botCls}">—</td>`;
             }).join('')}
             <td style="border-left:2px solid #dfe6f3"><div class="sub-actions">
               <button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${si}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button>
@@ -846,6 +945,63 @@ function deletePeriod(monthId){
   render();
 }
 
+/* Variantes de filtres (façon SAP) */
+function openSaveVariantModal(){
+  openModal(
+    'Sauvegarder une variante de filtres',
+    `<div class="formgrid" style="grid-template-columns:1fr">
+      <label>Nom de la variante
+        <input id="variantNameInput" placeholder="Ex. var1, Courses, Mensuel…" value="${esc(activeVariantName||'')}">
+      </label>
+    </div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les filtres actuellement actifs (Poste de dépense et Dépense) seront enregistrés dans cette variante.</p>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmSaveVariantBtn">Sauvegarder</button>`,
+    ()=>{
+      $('#variantNameInput').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmSaveVariantBtn').onclick=()=>{
+        const name=$('#variantNameInput').value.trim();
+        if(!name){alert('Veuillez saisir un nom de variante.');return}
+        const snapshot={
+          name,
+          hiddenCatIds:[...hiddenCatIds],
+          expenseFilterMode,
+          hiddenExpenseCatIds:[...hiddenExpenseCatIds]
+        };
+        data.filterVariants=Array.isArray(data.filterVariants)?data.filterVariants:[];
+        const existingIdx=data.filterVariants.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+        if(existingIdx>=0){
+          data.filterVariants[existingIdx]=snapshot;
+        }else{
+          data.filterVariants.push(snapshot);
+        }
+        activeVariantName=name;
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+function applyVariant(name){
+  const v=(data.filterVariants||[]).find(x=>x.name===name);
+  if(!v) return;
+  hiddenCatIds=new Set(v.hiddenCatIds||[]);
+  expenseFilterMode=v.expenseFilterMode||'all';
+  hiddenExpenseCatIds=new Set(v.hiddenExpenseCatIds||[]);
+  activeVariantName=v.name;
+  render();
+}
+
+function deleteVariant(name){
+  if(!confirm(`Supprimer la variante « ${name} » ?`)) return;
+  data.filterVariants=(data.filterVariants||[]).filter(v=>v.name!==name);
+  if(activeVariantName===name) activeVariantName=null;
+  save();
+  render();
+}
+
 /* Popups de filtre */
 function openCatFilterModal(){
   const listHtml=data.categories.map((c,ci)=>{
@@ -869,6 +1025,7 @@ function openCatFilterModal(){
         document.querySelectorAll('[data-fc]').forEach(el=>{
           if(!el.checked) hiddenCatIds.add(el.dataset.fc);
         });
+        activeVariantName=null;
         closeModal();
         render();
       };
@@ -910,6 +1067,7 @@ function openExpenseFilterModal(){
             if(!el.checked) hiddenExpenseCatIds.add(el.dataset.fe);
           });
         }
+        activeVariantName=null;
         closeModal();
         render();
       };
@@ -947,8 +1105,91 @@ function editNote(id){
   );
 }
 
+/* Sauvegarde / Import avec choix Local, Google Drive ou OneDrive */
+function getBackupFilename(){
+  const d=new Date();
+  const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'@'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');
+  return stamp+'_budget.json';
+}
+
+function openExportModal(){
+  if(!data){alert('Importez d’abord une sauvegarde JSON.');return}
+  save();
+  const fname=getBackupFilename();
+  openModal(
+    'Sauvegarder le budget',
+    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Choisissez où enregistrer <strong>${esc(fname)}</strong> :</p>
+    <div class="cloud-grid">
+      <button type="button" class="cloud-opt" id="saveLocalOpt">
+        <span>💻</span>
+        <span>Télécharger sur l'appareil<span class="c-sub">Enregistre le fichier JSON dans vos téléchargements</span></span>
+      </button>
+      <button type="button" class="cloud-opt" id="saveGDriveOpt">
+        <span>▲</span>
+        <span>Google Drive<span class="c-sub">Télécharge la sauvegarde et ouvre Google Drive pour la déposer</span></span>
+      </button>
+      <button type="button" class="cloud-opt" id="saveOneDriveOpt">
+        <span>☁</span>
+        <span>OneDrive<span class="c-sub">Télécharge la sauvegarde et ouvre OneDrive pour la déposer</span></span>
+      </button>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Fermer</button>`,
+    ()=>{
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveLocalOpt').onclick=()=>{
+        download(data,fname,'application/json');
+        closeModal();
+      };
+      $('#saveGDriveOpt').onclick=()=>{
+        download(data,fname,'application/json');
+        window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
+        closeModal();
+      };
+      $('#saveOneDriveOpt').onclick=()=>{
+        download(data,fname,'application/json');
+        window.open('https://onedrive.live.com/','_blank','noopener');
+        closeModal();
+      };
+    }
+  );
+}
+
+function openImportModal(){
+  openModal(
+    'Importer une sauvegarde',
+    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Sélectionnez la source de votre fichier de sauvegarde JSON :</p>
+    <div class="cloud-grid">
+      <button type="button" class="cloud-opt" id="impLocalOpt">
+        <span>💻</span>
+        <span>Depuis l'appareil / Dossier synchronisé<span class="c-sub">Ouvre l'explorateur de fichiers (local, Google Drive ou OneDrive synchronisés)</span></span>
+      </button>
+      <button type="button" class="cloud-opt" id="impGDriveOpt">
+        <span>▲</span>
+        <span>Google Drive (web)<span class="c-sub">Ouvre Google Drive pour télécharger votre sauvegarde</span></span>
+      </button>
+      <button type="button" class="cloud-opt" id="impOneDriveOpt">
+        <span>☁</span>
+        <span>OneDrive (web)<span class="c-sub">Ouvre OneDrive pour télécharger votre sauvegarde</span></span>
+      </button>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Fermer</button>`,
+    ()=>{
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#impLocalOpt').onclick=()=>{
+        closeModal();
+        $('#fileInput').click();
+      };
+      $('#impGDriveOpt').onclick=()=>{
+        window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
+      };
+      $('#impOneDriveOpt').onclick=()=>{
+        window.open('https://onedrive.live.com/','_blank','noopener');
+      };
+    }
+  );
+}
+
 function wire(){
-  $('#addTransfer')?.addEventListener('click',addTransfer);
   $('#addCategoryManage')?.addEventListener('click',addCategory);
   $('#addMonth')?.addEventListener('click',addMonth);
   $('#monthSelect')?.addEventListener('change',e=>{selectedMonth=e.target.value;render()});
@@ -967,6 +1208,24 @@ function wire(){
     const ms=months(),idx=ms.findIndex(m=>m.id===selectedMonth);
     if(idx>=0&&idx<ms.length-1){selectedMonth=ms[idx+1].id;render()}
   });
+
+  // Variantes
+  $('#saveVariantBtn')?.addEventListener('click',openSaveVariantModal);
+  $('#clearAllFiltersBtn')?.addEventListener('click',()=>{
+    hiddenCatIds=new Set();
+    expenseFilterMode='all';
+    hiddenExpenseCatIds=new Set();
+    activeVariantName=null;
+    render();
+  });
+  document.querySelectorAll('[data-apply-variant]').forEach(b=>b.addEventListener('click',()=>applyVariant(b.dataset.applyVariant)));
+  document.querySelectorAll('[data-delete-variant]').forEach(b=>b.addEventListener('click',()=>deleteVariant(b.dataset.deleteVariant)));
+
+  // Afficher / masquer ligne KPI (PAS, Mutuelle, Solde)
+  document.querySelectorAll('[data-toggle-kpi]').forEach(b=>b.addEventListener('click',()=>{
+    showKpiRow=!showKpiRow;
+    render();
+  }));
 
   // + / - tout afficher / masquer les sous-postes
   $('#expandAllSubsBtn')?.addEventListener('click',()=>{
@@ -1003,8 +1262,6 @@ function wire(){
     document.querySelectorAll('[data-cat-check]').forEach(el=>{
       el.disabled=max && !selectedTransferCats.includes(el.dataset.catCheck);
     });
-    const trBtn=$('#addTransfer');
-    if(trBtn) trBtn.textContent=`⇄ Transfert${selectedTransferCats.length?` (${selectedTransferCats.length}/2)`:''}`;
     updateFlyover();
   }));
 
@@ -1085,7 +1342,6 @@ function syncCategoryProvision(c,mid){
   }
 }
 
-/* Modifier le montant Cumulé du poste avec choix de la période */
 function editCumul(id){
   let c=cat(id);if(!c)return;
   let current=num(c.monthlyCumulums[selectedMonth]);
@@ -1131,7 +1387,6 @@ function editCumul(id){
   );
 }
 
-/* Ajouter un sous-poste avec choix de la période d'activation */
 function addSubpost(categoryId){
   let c=cat(categoryId);if(!c)return;
   openModal(
@@ -1209,7 +1464,6 @@ function editSubpost(categoryId,index){
   );
 }
 
-/* Ajouter un mois en popup */
 function addMonth(){
   let last=months()[months().length-1];
   if(!last){alert('Aucun mois de référence.');return}
@@ -1245,7 +1499,6 @@ function addMonth(){
   );
 }
 
-/* Ajouter une dépense : choix de la période uniquement, sans libellé, valeurs négatives autorisées */
 function addCategoryExpense(categoryId){
   let c=cat(categoryId);if(!c)return;
   openModal(
@@ -1278,7 +1531,6 @@ function addCategoryExpense(categoryId){
   );
 }
 
-/* Ajouter une catégorie en popup */
 function addCategory(){
   openModal(
     'Ajouter une catégorie',
@@ -1306,7 +1558,6 @@ function addCategory(){
   );
 }
 
-/* Renommer une catégorie (onglet Catégorie) */
 function renameCategory(id){
   let c=cat(id);if(!c)return;
   openModal(
@@ -1338,7 +1589,6 @@ function rebuildExpense(cid,mid){
   c.monthlyExpenses[mid]=data.transactions.filter(t=>t.categoryId===cid&&t.month===mid).reduce((a,t)=>a+num(t.amount),0);
 }
 
-/* Transfert en popup avec icône swap et pré-remplissage depuis les 2 postes cochés */
 function addTransfer(){
   let opts=data.categories.map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name)}</option>`).join('');
   openModal(
@@ -1411,7 +1661,7 @@ function download(obj,name,type){
   let blob=new Blob([JSON.stringify(obj,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-$('#importBtn').onclick=()=>$('#fileInput').click();
+$('#importBtn').onclick=openImportModal;
 $('#fileInput').onchange=async e=>{
   let file=e.target.files[0];if(!file)return;
   try{
@@ -1425,12 +1675,7 @@ $('#fileInput').onchange=async e=>{
   }catch(err){alert('Import impossible : '+err.message)}
   e.target.value='';
 };
-$('#exportBtn').onclick=()=>{
-  if(!data){alert('Importez d’abord un fichier budget JSON.');return}
-  save();
-  let d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'@'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');
-  download(data,stamp+'_budget.json','application/json');
-};
+$('#exportBtn').onclick=openExportModal;
 document.querySelectorAll('.nav-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 try{
   let cached=localStorage.getItem(KEY);
