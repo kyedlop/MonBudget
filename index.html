@@ -188,8 +188,18 @@ th.subhdr.is-actual-current{
 tr.subrow td{background:#f9fbff;padding-top:3px;padding-bottom:3px;font-size:12px}
 tr.histrow td{background:#f5f8ff;font-size:11.5px;padding:4px 5px;vertical-align:top}
 .hist-box{padding:5px 7px;border-radius:8px;background:#fff;border:1px solid #e2e8f4}
-.hist-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 2px;border-bottom:1px solid #eef1f7}
+.hist-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3.5px 2px;border-bottom:1px solid #eef1f7;flex-wrap:wrap}
 .hist-item:last-child{border-bottom:0}
+.hist-left{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.hist-right{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-left:auto}
+.cumul-trace{font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;background:#f4f6fb;padding:1px 5px;border-radius:5px;border:1px solid #e6ebf5}
+.cumul-trace s{opacity:.7;text-decoration:line-through}
+.cumul-trace strong{font-weight:700;color:#273552}
+.cumul-trace .pos{color:var(--green-ink)}
+.cumul-trace .neg{color:var(--red-ink)}
+.histo-cumul-badge{font-size:10.5px;padding:1px 5px;border-radius:5px;background:#f0f3f9;color:#46536b;border:1px solid #e2e8f4}
+.histo-cumul-badge.pos{background:var(--green);color:var(--green-ink);border-color:#cdebd9}
+.histo-cumul-badge.neg{background:var(--red);color:var(--red-ink);border-color:#f8d4d7}
 .hist-empty{color:var(--muted);font-style:italic;padding:2px 0;font-size:11px}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
@@ -321,33 +331,69 @@ function cumulClass(val){
   return '';
 }
 
-/* Retourne l'historique combiné (dépenses + transferts) d'une catégorie pour un mois donné */
+/* Calcule l'historique des mouvements (Histo + dépenses + transferts) avec le suivi du Cumulé (avant → après) */
 function getMovementsFor(categoryId,monthId){
-  const txs=(data.transactions||[])
-    .filter(t=>t.categoryId===categoryId&&t.month===monthId)
-    .map(t=>({
+  const c=cat(categoryId);
+  if(!c) return [];
+  const allTxs=(data.transactions||[]).filter(t=>t.categoryId===categoryId&&t.month===monthId);
+  const histoTxs=allTxs.filter(t=>!!t.importedAggregate);
+  const userTxs=allTxs.filter(t=>!t.importedAggregate);
+  const trs=(data.transfers||[]).filter(t=>t.month===monthId&&(t.fromCategoryId===categoryId||t.toCategoryId===categoryId));
+
+  // Calcul du Cumulé de base (juste après les dépenses "Histo", avant les mouvements saisis)
+  const ix=months().findIndex(m=>m.id===monthId);
+  const prior=ix<=0?num(c.initialCumulum):num(c.monthlyCumulums[months()[ix-1].id]);
+  const prov=num(c.monthlyProvisions[monthId]);
+  const histoExpenseSum=histoTxs.reduce((a,t)=>a+num(t.amount),0);
+  const baseCumulAfterHisto=prior+prov-histoExpenseSum;
+
+  const events=[
+    ...userTxs.map(t=>({
       kind:'tx',
       id:t.id,
       date:t.date||monthLabel(t.month),
       amount:num(t.amount),
-      importedAggregate:!!t.importedAggregate,
-      sortKey:String(t.date||t.createdAt||t.id)
-    }));
-  const trs=(data.transfers||[])
-    .filter(t=>t.month===monthId&&(t.fromCategoryId===categoryId||t.toCategoryId===categoryId))
-    .map(t=>{
+      deltaCumul:-num(t.amount), // une dépense positive réduit le cumulé, une dépense négative l'augmente
+      sortKey:String(t.createdAt||t.date||t.id)
+    })),
+    ...trs.map(t=>{
       const isOut=t.fromCategoryId===categoryId;
       const otherCat=cat(isOut?t.toCategoryId:t.fromCategoryId);
+      const signed=isOut?-num(t.amount):num(t.amount);
       return {
         kind:'transfer',
         id:t.id,
         date:isOut?`→ ${otherCat?.name||'?'}`:`← ${otherCat?.name||'?'}`,
         isOut,
-        amount:isOut?-num(t.amount):num(t.amount),
+        amount:signed,
+        deltaCumul:signed,
         sortKey:String(t.createdAt||t.id)
       };
-    });
-  return [...txs,...trs].sort((a,b)=>b.sortKey.localeCompare(a.sortKey));
+    })
+  ].sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
+
+  // Appliquer le running Cumulé dans l'ordre chronologique
+  let running=baseCumulAfterHisto;
+  for(const ev of events){
+    ev.cumulBefore=running;
+    ev.cumulAfter=Math.round((running+ev.deltaCumul)*100)/100;
+    running=ev.cumulAfter;
+  }
+
+  const result=histoTxs.map(t=>({
+    kind:'histo',
+    id:t.id,
+    date:monthLabel(t.month),
+    amount:num(t.amount),
+    cumulValue:baseCumulAfterHisto
+  }));
+
+  return [...result,...events];
+}
+
+function formatCumulTrace(before,after){
+  const cls=after>0.004?'pos':after<-0.004?'neg':'';
+  return `<span class="cumul-trace" title="Évolution du cumulé"><s>${fmt(before)}</s> → <strong class="${cls}">${fmt(after)}</strong></span>`;
 }
 
 function suiviBudget(){
@@ -461,15 +507,36 @@ function suiviBudget(){
             return `<td colspan="3" class="month-start month-col-${i} ${isCur?'cur-left cur-right is-actual-current':''}">
               <div class="hist-box">
                 ${movs.length?movs.map(mv=>{
+                  if(mv.kind==='histo'){
+                    const badgeCls=mv.cumulValue>0.004?'pos':mv.cumulValue<-0.004?'neg':'';
+                    return `<div class="hist-item">
+                      <span class="hist-left"><span>${esc(mv.date)}</span> <span class="pill">Histo</span></span>
+                      <span class="hist-right">
+                        <span class="histo-cumul-badge ${badgeCls}" title="Cumulé">Cumulé : ${fmt(mv.cumulValue)}</span>
+                        <span>${fmt(mv.amount)}</span>
+                      </span>
+                    </div>`;
+                  }
                   if(mv.kind==='transfer'){
                     return `<div class="hist-item">
-                      <span><span class="pill ${mv.isOut?'transfer-out':'transfer-in'}">Transfert</span> ${esc(mv.date)}</span>
-                      <span style="white-space:nowrap"><span class="${mv.isOut?'negative':'positive'}">${mv.isOut?'−':'+'}${fmt(Math.abs(mv.amount))}</span> <button class="danger" style="padding:1px 5px;font-size:10px;margin-left:4px" data-delete-transfer="${esc(mv.id)}" title="Supprimer le transfert">×</button></span>
+                      <span class="hist-left">
+                        <span class="pill ${mv.isOut?'transfer-out':'transfer-in'}">Transfert</span>
+                        <span>${esc(mv.date)}</span>
+                      </span>
+                      <span class="hist-right">
+                        ${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}
+                        <span class="${mv.isOut?'negative':'positive'}">${mv.isOut?'−':'+'}${fmt(Math.abs(mv.amount))}</span>
+                        <button class="danger" style="padding:1px 5px;font-size:10px" data-delete-transfer="${esc(mv.id)}" title="Supprimer le transfert">×</button>
+                      </span>
                     </div>`;
                   }
                   return `<div class="hist-item">
-                    <span>${esc(mv.date)}${mv.importedAggregate?' <span class="pill">Histo</span>':''}</span>
-                    <span style="white-space:nowrap"><span class="${mv.amount<0?'positive':''}">${fmt(mv.amount)}</span>${mv.importedAggregate?'':` <button class="danger" style="padding:1px 5px;font-size:10px;margin-left:4px" data-delete-tx="${esc(mv.id)}" title="Supprimer">×</button>`}</span>
+                    <span class="hist-left"><span>${esc(mv.date)}</span></span>
+                    <span class="hist-right">
+                      ${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}
+                      <span class="${mv.amount<0?'positive':''}">${fmt(mv.amount)}</span>
+                      <button class="danger" style="padding:1px 5px;font-size:10px" data-delete-tx="${esc(mv.id)}" title="Supprimer">×</button>
+                    </span>
                   </div>`;
                 }).join(''):`<div class="hist-empty">Aucun mouvement</div>`}
               </div>
@@ -546,7 +613,7 @@ function recalcFrom(start){
       let expense=num(c.monthlyExpenses[id]);
       let prov=num(c.monthlyProvisions[id]);
       let transfer=(data.transfers||[]).filter(t=>t.month===id).reduce((a,t)=>a+(t.toCategoryId===c.id?num(t.amount):t.fromCategoryId===c.id?-num(t.amount):0),0);
-      c.monthlyCumulums[id]=prior+prov-expense+transfer;
+      c.monthlyCumulums[id]=Math.round((prior+prov-expense+transfer)*100)/100;
     }
   }
 }
@@ -559,7 +626,6 @@ function deletePeriod(monthId){
   const label=monthLabel(monthId);
   if(!confirm(`Supprimer la période « ${label} » ? Les montants Cumulé des autres périodes ne seront pas modifiés.`))return;
 
-  // Préserver exactement la base des autres périodes sans impacter leur Cumulé
   if(idx===0){
     for(const c of data.categories){
       c.initialCumulum=num(c.monthlyCumulums[monthId]);
@@ -838,7 +904,7 @@ function addMonth(){
   );
 }
 
-/* Ajouter une dépense : choix de la période, sans libellé, valeurs négatives autorisées */
+/* Ajouter une dépense : choix de la période uniquement (zone Date supprimée), sans libellé, valeurs négatives autorisées */
 function addCategoryExpense(categoryId){
   let c=cat(categoryId);if(!c)return;
   openModal(
@@ -847,28 +913,20 @@ function addCategoryExpense(categoryId){
       <label>Période
         <select id="catExpensePeriod">${monthOptions(selectedMonth)}</select>
       </label>
-      <label>Date de la dépense
-        <input id="catExpenseDate" type="date" value="${selectedMonth}-01">
-      </label>
-      <label style="grid-column:1 / -1">Montant (€) — négatif autorisé
+      <label>Montant (€) — négatif autorisé
         <input id="catExpenseAmount" type="number" step="0.01" placeholder="0,00">
       </label>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmCategoryExpense">Enregistrer</button>`,
     ()=>{
       $('#catExpenseAmount').focus();
-      $('#catExpensePeriod').onchange=()=>{
-        const mid=$('#catExpensePeriod').value;
-        $('#catExpenseDate').value=`${mid}-01`;
-      };
       $('#cancelModalBtn').onclick=closeModal;
       $('#confirmCategoryExpense').onclick=()=>{
         let mid=$('#catExpensePeriod').value;
-        let date=$('#catExpenseDate').value||`${mid}-01`;
         let amount=Number(String($('#catExpenseAmount').value).replace(',','.'));
         if(!mid||!Number.isFinite(amount)||amount===0){alert('Indiquez une période et un montant non nul (positif ou négatif).');return}
         if(!months().some(m=>m.id===mid)){alert('La période doit être présente dans le budget. Ajoutez ce mois si nécessaire.');return}
-        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date,type:'depense',label:'',amount,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});
+        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date:monthLabel(mid),type:'depense',label:'',amount,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});
         c.monthlyExpenses[mid]=num(c.monthlyExpenses[mid])+amount;
         recalcFrom(mid);
         closeModal();
@@ -939,12 +997,15 @@ function rebuildExpense(cid,mid){
   c.monthlyExpenses[mid]=data.transactions.filter(t=>t.categoryId===cid&&t.month===mid).reduce((a,t)=>a+num(t.amount),0);
 }
 
-/* Transfert en popup */
+/* Transfert en popup avec sélection de la période */
 function addTransfer(){
   let opts=data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   openModal(
-    `Transfert entre catégories · ${monthLabel(selectedMonth)}`,
+    'Transfert entre catégories',
     `<div class="formgrid">
+      <label style="grid-column:1 / -1">Période
+        <select id="transferPeriod">${monthOptions(selectedMonth)}</select>
+      </label>
       <label>Catégorie de départ<select id="fromCat">${opts}</select></label>
       <label>Catégorie d’arrivée<select id="toCat">${opts}</select></label>
       <label style="grid-column:1 / -1">Montant (€)<input id="transferAmount" type="number" min="0.01" step="0.01" placeholder="0,00"></label>
@@ -954,10 +1015,11 @@ function addTransfer(){
       if(data.categories.length>1) $('#toCat').selectedIndex=1;
       $('#cancelModalBtn').onclick=closeModal;
       $('#confirmTransfer').onclick=()=>{
+        let mid=$('#transferPeriod').value;
         let from=$('#fromCat').value,to=$('#toCat').value,amount=Number(String($('#transferAmount').value).replace(',','.'));
-        if(from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez deux catégories différentes et un montant positif.');return}
-        (data.transfers=data.transfers||[]).push({id:crypto.randomUUID?.()||String(Date.now()),month:selectedMonth,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});
-        recalcFrom(selectedMonth);
+        if(!mid||from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez une période, deux catégories différentes et un montant positif.');return}
+        (data.transfers=data.transfers||[]).push({id:crypto.randomUUID?.()||String(Date.now()),month:mid,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});
+        recalcFrom(mid);
         closeModal();
         save();
         render();
