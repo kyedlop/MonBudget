@@ -230,6 +230,55 @@ th.subhdr.is-actual-current{
 /* Couleurs spécifiques pour le mois en cours */
 td.cur-expense{color:var(--navy)!important;font-weight:400!important}
 td.cur-provision{color:var(--orange)!important;font-weight:400!important}
+td.cur-cumul{color:var(--navy)!important;font-weight:400!important}
+
+/* Indicateurs Dispo / Planifié et tableau PAS / Mutuelle / Solde sur 2 lignes */
+th.top-kpi-hdr{
+  background:#f1f5fd;
+  padding:4px 8px;
+  font-size:11.5px;
+  font-weight:500;
+  color:#334155;
+  text-align:center;
+  border-left:2px solid #dfe6f3;
+}
+th.top-kpi-hdr.is-actual-current{
+  background:#e0e7ff!important;
+  color:var(--dark-frame)!important;
+}
+.top-kpi-strip{
+  display:flex;align-items:center;justify-content:space-around;gap:8px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;
+}
+.top-kpi-item{
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+}
+.top-kpi-item .tk-lbl{color:#475569;font-weight:600}
+.top-kpi-item .tk-val{color:#0f172a;font-weight:700}
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:2px 6px;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  line-height:1.25;
+}
+.kpi-grid .k-lbl{color:#64748b;font-weight:600;font-size:10.5px}
+.kpi-grid .k-val{color:#1e293b;font-weight:600;font-size:11px}
+.kpi-grid .k-val.pos{color:var(--green-ink)}
+.kpi-grid .k-val.neg{color:var(--red-ink)}
+
+/* Contraste des lignes paires dans l'onglet Catégorie */
+table.compact-table tbody tr:nth-child(even) td{
+  background:#e6ecf8;
+}
+
+/* Contrôles Variantes intégrés dans l'en-tête Poste de dépense */
+.cat-top-variants{
+  display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px;
+}
+.cat-top-variants .var-save-btn{padding:3px 8px;font-size:11.5px;border-radius:8px}
+.cat-top-variants .var-clear-btn{padding:3px 7px;font-size:11.5px;border-radius:8px}
 
 .muted{color:var(--muted)}
 .pill{display:inline-block;padding:2px 6px;border-radius:99px;font-size:10.5px;background:var(--lav);color:var(--lav-ink);font-weight:500}
@@ -654,7 +703,7 @@ function suiviBudget(){
   const catFilterActive=hiddenCatIds.size>0;
   const expFilterActive=expenseFilterMode!=='all';
   const variants=data.filterVariants||[];
-  const headerRowSpan=showKpiRow?3:2;
+  const headerRowSpan=showKpiRow?4:2;
 
   return `<div class="toolbar">
     <div class="toolbar-actions">
@@ -667,32 +716,20 @@ function suiviBudget(){
       <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">Mois suivant</button>
     </div>
   </div>
-  <div class="variant-bar" aria-label="Variantes de filtres">
-    <span class="variant-title">Variantes :</span>
-    ${variants.map(v=>`<span class="variant-chip ${activeVariantName===v.name?'active':''}">
-      <button type="button" class="var-apply" data-apply-variant="${esc(v.name)}" title="Appliquer la variante ${esc(v.name)}">${esc(v.name)}</button>
-      <button type="button" class="var-del" data-delete-variant="${esc(v.name)}" title="Supprimer la variante ${esc(v.name)}">×</button>
-    </span>`).join('')}
-    <button type="button" class="pastel-lav-btn var-save-btn" id="saveVariantBtn" title="Sauvegarder les filtres actuels dans une variante">💾 Sauvegarder variante</button>
-    <button type="button" class="soft var-clear-btn" id="clearAllFiltersBtn" title="Effacer tous les filtres" ${hasAnyActiveFilter()?'':'disabled'}>✕ Effacer filtres</button>
-  </div>
-  <section class="grid" style="margin-bottom:12px">
-    <div class="card metric pastel-yellow">
-      <div class="label">Total des provisions</div>
-      <div class="value" id="catTotalProvisions">${fmt(prov)}</div>
-      <div class="sub">${esc(centerMonth?centerMonth.label:'')}</div>
-    </div>
-    <div class="card metric ${bal>0.005?'pastel-green':bal<-0.005?'pastel-pink':'pastel-blue'}">
-      <div class="label">Solde mensuel</div>
-      <div class="value ${bal>0.005?'positive':bal<-0.005?'negative':'neutral'}" id="catMonthlyBalance">${fmt(bal)}</div>
-      <div class="sub">Revenu net − provisions</div>
-    </div>
-  </section>
+
   <div class="table-wrap">
     <table class="budget-table">
       <thead>
         <tr>
-          <th rowspan="${headerRowSpan}" class="cat-cell">
+          <th rowspan="${headerRowSpan}" class="cat-cell" style="vertical-align:top">
+            <div class="cat-top-variants" aria-label="Variantes de filtres">
+              <button type="button" class="pastel-lav-btn var-save-btn" id="saveVariantBtn" title="Sauvegarder les filtres actuels dans une variante">💾 Variante</button>
+              <button type="button" class="soft var-clear-btn" id="clearAllFiltersBtn" title="Effacer tous les filtres" ${hasAnyActiveFilter()?'':'disabled'}>✕ Effacer filtres</button>
+              ${variants.map(v=>`<span class="variant-chip ${activeVariantName===v.name?'active':''}">
+                <button type="button" class="var-apply" data-apply-variant="${esc(v.name)}" title="Appliquer la variante ${esc(v.name)}">${esc(v.name)}</button>
+                <button type="button" class="var-del" data-delete-variant="${esc(v.name)}" title="Supprimer la variante ${esc(v.name)}">×</button>
+              </span>`).join('')}
+            </div>
             <div class="cat-hdr-inner">
               <span>Poste de dépense</span>
               <span class="expand-btns">
@@ -719,6 +756,21 @@ function suiviBudget(){
         ${showKpiRow?`<tr>
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
+            const cls=`top-kpi-hdr month-col-${i} ${isCur?'is-actual-current cur-left cur-right':''}`;
+            if(!m) return `<th colspan="3" class="${cls}">—</th>`;
+            const dispoVal=netSalary(m.id);
+            const planifieVal=provisionsTotal(m.id);
+            return `<th colspan="3" class="${cls}">
+              <div class="top-kpi-strip">
+                <span class="top-kpi-item"><span class="tk-lbl">Dispo:</span><span class="tk-val">${fmt(dispoVal)}</span></span>
+                <span class="top-kpi-item"><span class="tk-lbl">Planifié:</span><span class="tk-val">${fmt(planifieVal)}</span></span>
+              </div>
+            </th>`;
+          }).join('')}
+        </tr>
+        <tr>
+          ${vis.map((m,i)=>{
+            const isCur=m&&m.id===currentMonthId;
             const cls=`kpi-hdr month-col-${i} ${isCur?'is-actual-current cur-left cur-right':''}`;
             if(!m) return `<th colspan="3" class="${cls}">—</th>`;
             const s=salaryFor(m.id);
@@ -726,10 +778,13 @@ function suiviBudget(){
             const mutVal=num(s.mutuelle);
             const soldeVal=netSalary(m.id)-provisionsTotal(m.id);
             return `<th colspan="3" class="${cls}">
-              <div class="kpi-strip">
-                <span class="kpi-pill"><span class="k-lbl">PAS:</span><span class="k-val">${fmt(pasVal)}</span></span>
-                <span class="kpi-pill"><span class="k-lbl">Mutuelle:</span><span class="k-val">${fmt(mutVal)}</span></span>
-                <span class="kpi-pill"><span class="k-lbl">Solde:</span><span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span></span>
+              <div class="kpi-grid">
+                <span class="k-lbl">PAS</span>
+                <span class="k-lbl">Mutuelle</span>
+                <span class="k-lbl">Solde</span>
+                <span class="k-val">${fmt(pasVal)}</span>
+                <span class="k-val">${fmt(mutVal)}</span>
+                <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span>
               </div>
             </th>`;
           }).join('')}
@@ -784,7 +839,7 @@ function suiviBudget(){
             return `
               <td class="num month-start month-col-${i} ${isCur?'cur-left cur-expense':curCls} ${botCls}">${fmt(exp)}</td>
               <td class="num readonly-provision month-col-${i} ${isCur?'cur-provision':curCls} ${botCls}">${fmt(prv)}</td>
-              <td class="num month-col-${i} ${cumulClass(cum)} ${curCls} ${isCur?'cur-right':''} ${botCls}">${fmt(cum)}</td>
+              <td class="num month-col-${i} ${cumulClass(cum)} ${isCur?'cur-cumul cur-right':curCls} ${botCls}">${fmt(cum)}</td>
             `;
           }).join('')}
           <td style="border-left:2px solid #dfe6f3">
@@ -877,10 +932,10 @@ function settings(){
   let s=salaryFor(selectedMonth);
   return `${shell('',true)}
   <div class="grid">
-    <div class="card metric pastel-blue"><div class="label">Net à payer (historique)</div><div class="value">${fmt(s.netAPayer)}</div><div class="sub">Valeur importée du classeur</div></div>
-    <div class="card metric pastel-green"><div class="label">Salaire brut</div><div class="value">${fmt(s.salaireBrut)}</div><div class="sub">Hors 13e mois</div></div>
-    <div class="card metric pastel-lav"><div class="label">Coefficient net</div><div class="value">${(num(data.salaryParameters.netCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div>
-    <div class="card metric pastel-yellow"><div class="label">Coefficient imposable</div><div class="value">${(num(data.salaryParameters.taxableCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div>
+    <div class="card metric pastel-blue"><div class="label">Net versé</div><div class="value">${fmt(s.netAPayer)}</div></div>
+    <div class="card metric pastel-green"><div class="label">Brut versé</div><div class="value">${fmt(num(s.totalBrut)||(num(s.salaireBrut)+num(s.salaireBrut)/12))}</div><div class="sub">Incluant le 13e mois</div></div>
+    <div class="card metric pastel-lav"><div class="label">Coefficient net</div><div class="value">${(num(data.salaryParameters.netCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div></div>
+    <div class="card metric pastel-yellow"><div class="label">Coefficient imposable</div><div class="value">${(num(data.salaryParameters.taxableCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div></div>
   </div>
   <section class="section card">
     <h3>Modifier les paramètres de rémunération</h3>
