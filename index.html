@@ -3,63 +3,606 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><title>MonBudget</title>
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#253047;--muted:#748096;--line:#e9edf3;--blue:#e8f1ff;--green:#e6f5ed;--red:#fdebed;--yellow:#fff5dc;--lav:#f0edff;--accent:#526fe5;--shadow:0 8px 28px rgba(39,55,88,.06)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:#edf1ff;color:#354dba;font-weight:650}button.primary{background:var(--accent);color:white}button.soft{background:#f0f3f8;color:#48556b}button.danger{background:#fff0f0;color:#b74650}.wrap{max-width:1240px;margin:auto;padding:22px clamp(12px,3vw,30px) 48px}.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}.brand h1{font-size:27px;margin:0;letter-spacing:-.7px}.brand p{margin:3px 0 0;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.nav{display:flex;gap:7px;overflow:auto;padding:5px;background:#eaeef5;border-radius:15px;margin:18px 0 20px}.nav button{white-space:nowrap;background:transparent;color:#68748a}.nav button.active{background:white;color:#3349a6;box-shadow:0 2px 8px #243b6412}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 16px}.toolbar h2{font-size:20px;margin:0}.field{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:13px}.field input,.field select,input,select{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 11px;color:var(--ink);min-width:0}.field select{min-width:155px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:var(--card);border-radius:18px;padding:17px;box-shadow:var(--shadow);min-width:0}.metric{min-height:116px}.metric .label{font-size:13px;color:var(--muted)}.metric .value{font-size:clamp(21px,2.6vw,29px);font-weight:750;letter-spacing:-.8px;margin:9px 0 2px}.metric .sub{font-size:12px;color:var(--muted)}.pastel-blue{background:#edf3ff}.pastel-green{background:#eaf6ef}.pastel-pink{background:#fff0f1}.pastel-yellow{background:#fff7e5}.positive{color:#238253!important}.negative{color:#c34350!important}.neutral{color:#657087!important}.section{margin-top:16px}.section h3{font-size:16px;margin:0 0 12px}.table-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:white}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid #eef1f5;font-size:13px}th{color:#778197;font-weight:650;background:#fafbfd;position:sticky;top:0}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:11px;background:#f0f3f8;color:#667187}.row-actions{display:flex;gap:4px;justify-content:flex-end;align-items:center}.row-actions button{padding:5px 8px;min-width:30px;line-height:1.1;border-radius:8px;font-size:13px}.sub-actions{display:flex;gap:4px;justify-content:flex-end}.sub-actions button{padding:4px 7px;min-width:28px;line-height:1.1;border-radius:7px;font-size:12px}.readonly-provision{font-weight:650;color:#46536a}.subrow td{background:#fbfcff}.subrow .catname{font-weight:550}.empty{padding:26px;text-align:center;color:var(--muted)}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.formgrid label{display:grid;gap:5px;color:var(--muted);font-size:13px}.formgrid input,.formgrid select{width:100%}.notice{padding:12px 14px;border-radius:13px;background:#fff7e7;color:#806327;font-size:13px;margin:12px 0}.status{font-size:12px;color:var(--muted);margin-top:9px}.catname{font-weight:700}.subposts{font-size:11px;color:#8a94a6;margin-top:3px}.mobile-only{display:none}.hide{display:none!important}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding-top:14px}.brand h1{font-size:24px}}@media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px;border-radius:15px}.metric{min-height:105px}.metric .value{font-size:21px}.actions button{padding:9px 10px;font-size:12px}.formgrid{grid-template-columns:1fr}.top{align-items:flex-start}.toolbar{align-items:flex-start}.nav{margin:14px 0}.nav button{padding:9px 12px;font-size:13px}}
+:root{--bg:#f5f7fb;--card:#fff;--ink:#253047;--muted:#748096;--line:#e9edf3;--blue:#e8f1ff;--green:#e6f5ed;--red:#fdebed;--yellow:#fff5dc;--lav:#f0edff;--accent:#526fe5;--shadow:0 8px 28px rgba(39,55,88,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:#edf1ff;color:#354dba;font-weight:650}
+button.primary{background:var(--accent);color:white}
+button.soft{background:#f0f3f8;color:#48556b}
+button.danger{background:#fff0f0;color:#b74650}
+.wrap{max-width:1240px;margin:auto;padding:22px clamp(12px,3vw,30px) 48px}
+.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.brand h1{font-size:27px;margin:0;letter-spacing:-.7px}
+.brand p{margin:3px 0 0;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.nav{display:flex;gap:7px;overflow:auto;padding:5px;background:#eaeef5;border-radius:15px;margin:18px 0 20px}
+.nav button{white-space:nowrap;background:transparent;color:#68748a}
+.nav button.active{background:white;color:#3349a6;box-shadow:0 2px 8px #243b6412}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 16px}
+.toolbar h2{font-size:20px;margin:0}
+.toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:13px}
+.field input,.field select,input,select{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 11px;color:var(--ink);min-width:0}
+.field select{min-width:155px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.card{background:var(--card);border-radius:18px;padding:17px;box-shadow:var(--shadow);min-width:0}
+.metric{min-height:116px}
+.metric .label{font-size:13px;color:var(--muted)}
+.metric .value{font-size:clamp(21px,2.6vw,29px);font-weight:750;letter-spacing:-.8px;margin:9px 0 2px}
+.metric .sub{font-size:12px;color:var(--muted)}
+.pastel-blue{background:#edf3ff}.pastel-green{background:#eaf6ef}.pastel-pink{background:#fff0f1}.pastel-yellow{background:#fff7e5}
+.positive{color:#238253!important}.negative{color:#c34350!important}.neutral{color:#657087!important}
+.section{margin-top:16px}.section h3{font-size:16px;margin:0 0 12px}
+.table-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:white}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid #eef1f5;font-size:13px}
+th{color:#778197;font-weight:650;background:#fafbfd;position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:11px;background:#f0f3f8;color:#667187}
+.row-actions{display:flex;gap:4px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}
+.row-actions button{padding:5px 8px;min-width:30px;line-height:1.1;border-radius:8px;font-size:13px}
+.sub-actions{display:flex;gap:4px;justify-content:flex-end}
+.sub-actions button{padding:4px 7px;min-width:28px;line-height:1.1;border-radius:7px;font-size:12px}
+.readonly-provision{font-weight:650;color:#46536a}
+.subrow td{background:#fbfcff}
+.subrow .catname{font-weight:550}
+.histrow td{background:#f7f9fc;font-size:12.5px}
+.hist-box{padding:6px 4px}
+.hist-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #eaedf4}
+.hist-item:last-child{border-bottom:0}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.formgrid label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.formgrid input,.formgrid select{width:100%}
+.notice{padding:12px 14px;border-radius:13px;background:#fff7e7;color:#806327;font-size:13px;margin:12px 0}
+.status{font-size:12px;color:var(--muted);margin-top:9px}
+.catname{font-weight:700}
+.hide{display:none!important}
+/* Modal / Popup */
+.modal-backdrop{position:fixed;inset:0;background:rgba(24,33,54,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(24,33,54,.22);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px 22px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.modal-header h3{margin:0;font-size:17px}
+.modal-close{background:#f0f3f8;color:#48556b;padding:4px 10px;border-radius:8px;font-size:16px;line-height:1}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding-top:14px}.brand h1{font-size:24px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px;border-radius:15px}.metric{min-height:105px}.metric .value{font-size:21px}.actions button{padding:9px 10px;font-size:12px}.formgrid{grid-template-columns:1fr}.top{align-items:flex-start}.toolbar{align-items:flex-start}.nav{margin:14px 0}.nav button{padding:9px 12px;font-size:13px}}
 </style></head>
 <body><div class="wrap">
 <header class="top"><div class="brand"><h1>MonBudget</h1><p>Votre budget, mois après mois.</p></div><div class="actions"><button class="soft" id="importBtn">Importer JSON</button><button class="primary" id="exportBtn">Exporter une sauvegarde</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
 <div class="status" id="status">Aucun fichier importé. Importez votre budget JSON pour commencer.</div>
-<nav class="nav" aria-label="Navigation"><button class="active" data-tab="dashboard">Vue d'ensemble</button><button data-tab="categories">Catégories</button><button data-tab="movements">Mouvements</button><button data-tab="settings">Paramètres</button></nav>
+<nav class="nav" aria-label="Navigation">
+  <button class="active" data-tab="budget">Suivi Budget</button>
+  <button data-tab="manage-categories">Gérer les catégories</button>
+  <button data-tab="settings">Paramètres</button>
+</nav>
 <main id="app"><div class="empty">Importez votre fichier JSON pour afficher votre budget.</div></main>
 </div>
+<div id="modalRoot"></div>
 <script>
-(()=>{'use strict';const KEY='monbudget.data.v1';let data=null,tab='dashboard',selectedMonth=(new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'));const $=s=>document.querySelector(s);const fmt=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n)||0);const num=n=>Number(n)||0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const monthLabel=id=>data?.months.find(m=>m.id===id)?.label||id;const months=()=>data?.months||[];const cat=id=>data.categories.find(c=>c.id===id);const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Modifications enregistrées sur cet appareil · '+new Date().toLocaleString('fr-FR')}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
-function salaryFor(id){let s=data.salaryParameters.monthly[id]||{};return s}
-function provisionsTotal(id){return data.categories.reduce((a,c)=>a+num(c.monthlyProvisions[id]),0)}function netSalary(id){return num(salaryFor(id).netAPayer)}function monthBalance(id){return netSalary(id)-provisionsTotal(id)}
+(()=>{'use strict';
+const KEY='monbudget.data.v1';
+let data=null,tab='budget',selectedMonth=(new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'));
+const $=s=>document.querySelector(s);
+const fmt=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const num=n=>Number(n)||0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const monthLabel=id=>data?.months.find(m=>m.id===id)?.label||id;
+const months=()=>data?.months||[];
+const cat=id=>data.categories.find(c=>c.id===id);
+const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Modifications enregistrées sur cet appareil · '+new Date().toLocaleString('fr-FR')}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
+function salaryFor(id){return data.salaryParameters.monthly[id]||{}}
+function provisionsTotal(id){return data.categories.reduce((a,c)=>a+num(c.monthlyProvisions[id]),0)}
+function netSalary(id){return num(salaryFor(id).netAPayer)}
 function monthOptions(){return months().map(m=>`<option value="${m.id}" ${m.id===selectedMonth?'selected':''}>${esc(m.label)}</option>`).join('')}
-function shell(title,extra=''){return `<div class="toolbar"><h2>${title}</h2><div class="field"><label for="monthSelect">Mois</label><select id="monthSelect">${monthOptions()}</select></div>${extra}</div>`}
-function render(){if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier JSON pour afficher votre budget.</div>';return}$('#app').innerHTML=tab==='dashboard'?dashboard():tab==='categories'?categories():tab==='movements'?movements():settings();document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));wire()}
-function dashboard(){let net=netSalary(selectedMonth),prov=provisionsTotal(selectedMonth),bal=net-prov;let positive=bal>0.005,negative=bal<-.005;let sumExpense=data.categories.reduce((a,c)=>a+num(c.monthlyExpenses[selectedMonth]),0);let top=data.categories.slice().sort((a,b)=>num(b.monthlyProvisions[selectedMonth])-num(a.monthlyProvisions[selectedMonth])).slice(0,8);return `${shell('Vue d’ensemble')}<section class="grid"><div class="card metric pastel-yellow"><div class="label">Total des provisions</div><div class="value">${fmt(prov)}</div><div class="sub">Toutes catégories confondues</div></div><div class="card metric"><div class="label">Dépenses réelles importées</div><div class="value">${fmt(sumExpense)}</div><div class="sub">Somme des montants historiques des catégories</div></div><div class="card metric ${positive?'pastel-green':negative?'pastel-pink':'pastel-blue'}"><div class="label">Solde mensuel</div><div class="value ${positive?'positive':negative?'negative':'neutral'}">${fmt(bal)}</div><div class="sub">Revenu net − provisions</div></div></section><section class="section card"><h3>Répartition des provisions</h3><div class="table-wrap"><table><thead><tr><th>Catégorie</th><th class="num">Provision</th><th class="num">Cumul historique</th></tr></thead><tbody>${top.map(c=>`<tr><td class="catname">${esc(c.name)}</td><td class="num">${fmt(c.monthlyProvisions[selectedMonth])}</td><td class="num">${fmt(c.monthlyCumulums[selectedMonth])}</td></tr>`).join('')}</tbody></table></div></section>`}
-function categories(){
- let prov=provisionsTotal(selectedMonth),bal=netSalary(selectedMonth)-prov;
- return `${shell('Catégories',`<button class="primary" id="addCategory" title="Ajouter une catégorie" aria-label="Ajouter une catégorie">＋</button><button class="soft" id="addTransfer" title="Transférer un montant entre catégories" aria-label="Transférer">⇄</button><button class="soft" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">＋ Mois</button>`)}
- <section class="grid" style="margin-bottom:14px"><div class="card metric pastel-yellow"><div class="label">Total des provisions</div><div class="value" id="catTotalProvisions">${fmt(prov)}</div><div class="sub">${esc(monthLabel(selectedMonth))}</div></div><div class="card metric ${bal>0.005?'pastel-green':bal<-.005?'pastel-pink':'pastel-blue'}"><div class="label">Solde mensuel</div><div class="value ${bal>0.005?'positive':bal<-.005?'negative':'neutral'}" id="catMonthlyBalance">${fmt(bal)}</div><div class="sub">Revenu net − provisions</div></div></section>
- <div class="notice">La provision d'un poste est calculée à partir de ses sous-postes. Utilisez le crayon d'un poste pour modifier son libellé et son montant total ; le montant total est réparti entre ses sous-postes. Les modifications prennent effet à partir du mois sélectionné.</div>
- <div class="table-wrap"><table><thead><tr><th>Catégorie / sous-postes</th><th class="num">Cumulé</th><th class="num">Dépense</th><th class="num">Provision</th><th>Actions</th></tr></thead><tbody>
- ${data.categories.map(c=>{
-   const hasSubs=Array.isArray(c.subposts)&&c.subposts.length>0;
-   const subTotal=hasSubs?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[selectedMonth]),0):num(c.monthlyProvisions[selectedMonth]);
-   if(hasSubs)c.monthlyProvisions[selectedMonth]=subTotal;
-   return `<tr><td><div class="catname">${esc(c.name)}</div>${hasSubs?`<div class="subposts">${c.subposts.length} sous-poste(s)</div>`:''}</td><td class="num">${fmt(c.monthlyCumulums[selectedMonth])}</td><td class="num">${fmt(c.monthlyExpenses[selectedMonth])}</td><td class="num readonly-provision">${fmt(subTotal)}</td><td><div class="row-actions">${hasSubs?`<button class="soft" data-details="${esc(c.id)}" title="Afficher les sous-postes" aria-label="Afficher les sous-postes">▾</button>`:''}<button class="soft" data-edit-category="${esc(c.id)}" title="Modifier le poste et sa provision" aria-label="Modifier le poste">✎</button><button class="soft" data-add-expense="${esc(c.id)}" title="Ajouter une dépense" aria-label="Ajouter une dépense">＋€</button><button class="danger" data-remove-category="${esc(c.id)}" title="Supprimer la catégorie" aria-label="Supprimer la catégorie">×</button></div></td></tr>
- ${c.subposts.map((p,i)=>`<tr class="hide subrow" data-subrow="${esc(c.id)}"><td style="padding-left:30px">↳ ${esc(p.name)}</td><td class="num">—</td><td class="num">—</td><td class="num">${fmt(p.monthlyValues?.[selectedMonth])}</td><td><div class="sub-actions"><button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${i}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button><button class="danger" data-delete-subpost="${esc(c.id)}" data-sub-index="${i}" title="Supprimer le sous-poste" aria-label="Supprimer le sous-poste">×</button></div></td></tr>`).join('')}`;
- }).join('')}
- </tbody></table></div>`
+function shell(title,extra='',showMonth=true){
+  return `<div class="toolbar"><h2>${title}</h2><div class="toolbar-actions">${showMonth?`<div class="field"><label for="monthSelect">Mois</label><select id="monthSelect">${monthOptions()}</select></div>`:''}${extra}</div></div>`;
 }
-function movements(){let list=data.transactions.filter(t=>t.month===selectedMonth).slice().sort((a,b)=>String(b.id).localeCompare(String(a.id)));return `${shell('Mouvements',`<button class="primary" id="addMovement">+ Ajouter</button>`)}<div class="table-wrap"><table><thead><tr><th>Catégorie</th><th>Type / libellé</th><th class="num">Montant</th><th>Origine</th><th></th></tr></thead><tbody>${list.map(t=>`<tr><td>${esc(cat(t.categoryId)?.name||'Catégorie inconnue')}</td><td>${esc(t.label)}<div class="subposts">${esc(t.type)}</div></td><td class="num">${fmt(t.amount)}</td><td><span class="pill">${esc(t.source||'Saisie')}</span></td><td>${t.importedAggregate?'<span class="muted">Historique Excel</span>':`<button class="danger" data-delete="${esc(t.id)}">Supprimer</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Aucun mouvement pour ce mois.</td></tr>'}</tbody></table></div><div class="notice">Les valeurs historiques importées sont conservées comme mouvements agrégés lorsqu’Excel ne permet pas d’isoler les opérations individuelles. La formule Excel d’origine est archivée dans le JSON pour audit. Les nouveaux mouvements sont détaillés individuellement.</div>`}
-function settings(){let s=salaryFor(selectedMonth);return `${shell('Paramètres')}<div class="grid"><div class="card metric"><div class="label">Net à payer (historique)</div><div class="value">${fmt(s.netAPayer)}</div><div class="sub">Valeur importée du classeur</div></div><div class="card metric"><div class="label">Salaire brut</div><div class="value">${fmt(s.salaireBrut)}</div><div class="sub">Hors 13e mois</div></div><div class="card metric"><div class="label">Coefficient net</div><div class="value">${(num(data.salaryParameters.netCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div><div class="card metric"><div class="label">Coefficient imposable</div><div class="value">${(num(data.salaryParameters.taxableCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div></div><section class="section card"><h3>Modifier les paramètres de rémunération</h3><p class="muted">Les changements s’appliquent au mois sélectionné et aux mois suivants. Les données antérieures sont conservées.</p><div class="formgrid"><label>Mutuelle santé (€)<input id="mutuelle" type="number" step="0.01" value="${num(s.mutuelle)}"></label><label>Salaire brut (€)<input id="gross" type="number" step="0.01" value="${num(s.salaireBrut)}"></label><label>Taux de prélèvement à la source (%)<input id="pas" type="number" step="0.01" value="${(num(s.pasRate)*100).toFixed(2)}"></label><label>Coefficient net (%)<input id="netCoef" type="number" step="0.0001" value="${num(data.salaryParameters.netCoefficient)*100}"></label><label>Coefficient imposable (%)<input id="taxCoef" type="number" step="0.0001" value="${num(data.salaryParameters.taxableCoefficient)*100}"></label></div><p><button class="primary" id="saveSalary">Appliquer à partir de ce mois</button></p></section>`}
-function recalcFrom(start){let ix=months().findIndex(m=>m.id===start);for(let c of data.categories){for(let i=ix;i<months().length;i++){let id=months()[i].id;let prior=i===0?num(c.initialCumulum):num(c.monthlyCumulums[months()[i-1].id]);let expense=num(c.monthlyExpenses[id]);let prov=num(c.monthlyProvisions[id]);let transfer=data.transfers.filter(t=>t.month===id).reduce((a,t)=>a+(t.toCategoryId===c.id?num(t.amount):t.fromCategoryId===c.id?-num(t.amount):0),0);c.monthlyCumulums[id]=prior+prov-expense+transfer}}}
+
+/* Modal helpers */
+function openModal(title,bodyHtml,footerHtml,onMount){
+  closeModal();
+  const root=$('#modalRoot');
+  root.innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-header"><h3>${esc(title)}</h3><button type="button" class="modal-close" id="modalCloseBtn" aria-label="Fermer">×</button></div><div class="modal-body">${bodyHtml}</div><div class="modal-footer">${footerHtml}</div></div></div>`;
+  $('#modalCloseBtn').onclick=closeModal;
+  $('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeModal()});
+  if(onMount)onMount();
+}
+function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
+
+function render(){
+  if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier JSON pour afficher votre budget.</div>';return}
+  if(!['budget','manage-categories','settings'].includes(tab)) tab='budget';
+  $('#app').innerHTML=tab==='budget'?suiviBudget():tab==='manage-categories'?manageCategories():settings();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  wire();
+}
+
+function suiviBudget(){
+  let prov=provisionsTotal(selectedMonth),bal=netSalary(selectedMonth)-prov;
+  return `${shell('Suivi Budget',`<button class="primary" id="addCategory" title="Ajouter une catégorie" aria-label="Ajouter une catégorie">＋ Catégorie</button><button class="soft" id="addTransfer" title="Transférer un montant entre catégories" aria-label="Transférer">⇄ Transfert</button><button class="soft" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">＋ Mois</button>`)}
+  <section class="grid" style="margin-bottom:14px">
+    <div class="card metric pastel-yellow"><div class="label">Total des provisions</div><div class="value" id="catTotalProvisions">${fmt(prov)}</div><div class="sub">${esc(monthLabel(selectedMonth))}</div></div>
+    <div class="card metric ${bal>0.005?'pastel-green':bal<-.005?'pastel-pink':'pastel-blue'}"><div class="label">Solde mensuel</div><div class="value ${bal>0.005?'positive':bal<-.005?'negative':'neutral'}" id="catMonthlyBalance">${fmt(bal)}</div><div class="sub">Revenu net − provisions</div></div>
+  </section>
+  <div class="table-wrap"><table><thead><tr><th>Catégorie / sous-postes</th><th class="num">Cumulé</th><th class="num">Dépense</th><th class="num">Provision</th><th>Actions</th></tr></thead><tbody>
+  ${data.categories.map(c=>{
+    const hasSubs=Array.isArray(c.subposts)&&c.subposts.length>0;
+    const subTotal=hasSubs?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[selectedMonth]),0):num(c.monthlyProvisions[selectedMonth]);
+    if(hasSubs)c.monthlyProvisions[selectedMonth]=subTotal;
+    const catExpenses=(data.transactions||[]).filter(t=>t.categoryId===c.id&&t.month===selectedMonth).slice().sort((a,b)=>String(b.date||b.createdAt||b.id).localeCompare(String(a.date||a.createdAt||a.id)));
+    return `<tr>
+      <td><div class="catname">${esc(c.name)}</div></td>
+      <td class="num">${fmt(c.monthlyCumulums[selectedMonth])}</td>
+      <td class="num">${fmt(c.monthlyExpenses[selectedMonth])}</td>
+      <td class="num readonly-provision">${fmt(subTotal)}</td>
+      <td><div class="row-actions">
+        ${hasSubs?`<button class="soft" data-details="${esc(c.id)}" title="Afficher les sous-postes" aria-label="Afficher les sous-postes">▾</button>`:''}
+        <button class="soft" data-history="${esc(c.id)}" title="Historique des dépenses" aria-label="Historique des dépenses">🕒</button>
+        <button class="soft" data-add-subpost="${esc(c.id)}" title="Ajouter un sous-poste" aria-label="Ajouter un sous-poste">＋↳</button>
+        <button class="soft" data-edit-cumul="${esc(c.id)}" title="Modifier le montant cumulé" aria-label="Modifier le montant cumulé">✎</button>
+        <button class="soft" data-add-expense="${esc(c.id)}" title="Ajouter une dépense" aria-label="Ajouter une dépense">＋€</button>
+      </div></td>
+    </tr>
+    <tr class="hide histrow" data-histrow="${esc(c.id)}">
+      <td colspan="5">
+        <div class="hist-box">
+          <strong>Historique des dépenses · ${esc(c.name)} (${esc(monthLabel(selectedMonth))})</strong>
+          ${catExpenses.length?catExpenses.map(t=>`<div class="hist-item"><span>${esc(t.date||monthLabel(t.month))}${t.importedAggregate?' <span class="pill">Historique</span>':''}</span><span><strong class="${num(t.amount)<0?'positive':''}">${fmt(t.amount)}</strong>${t.importedAggregate?'':` <button class="danger" style="padding:3px 7px;font-size:11px;margin-left:8px" data-delete-tx="${esc(t.id)}" title="Supprimer">×</button>`}</span></div>`).join(''):`<div class="muted" style="padding:6px 8px">Aucune dépense enregistrée pour ce mois.</div>`}
+        </div>
+      </td>
+    </tr>
+    ${(c.subposts||[]).map((p,i)=>`<tr class="hide subrow" data-subrow="${esc(c.id)}">
+      <td style="padding-left:30px">↳ ${esc(p.name)}</td>
+      <td class="num">—</td>
+      <td class="num">—</td>
+      <td class="num">${fmt(p.monthlyValues?.[selectedMonth])}</td>
+      <td><div class="sub-actions">
+        <button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${i}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button>
+        <button class="danger" data-delete-subpost="${esc(c.id)}" data-sub-index="${i}" title="Supprimer le sous-poste" aria-label="Supprimer le sous-poste">×</button>
+      </div></td>
+    </tr>`).join('')}`;
+  }).join('')}
+  </tbody></table></div>`;
+}
+
+function manageCategories(){
+  return `${shell('Gérer les catégories',`<button class="primary" id="addCategoryManage">＋ Ajouter une catégorie</button>`,false)}
+  <div class="table-wrap"><table><thead><tr><th>Nom de la catégorie</th><th class="num">Actions</th></tr></thead><tbody>
+  ${data.categories.length?data.categories.map(c=>`<tr>
+    <td class="catname">${esc(c.name)}</td>
+    <td><div class="row-actions">
+      <button class="soft" data-rename-category="${esc(c.id)}" title="Modifier la catégorie">✎ Modifier</button>
+      <button class="danger" data-remove-category="${esc(c.id)}" title="Supprimer la catégorie">× Supprimer</button>
+    </div></td>
+  </tr>`).join(''):`<tr><td colspan="2" class="empty">Aucune catégorie.</td></tr>`}
+  </tbody></table></div>`;
+}
+
+function settings(){
+  let s=salaryFor(selectedMonth);
+  return `${shell('Paramètres')}
+  <div class="grid">
+    <div class="card metric"><div class="label">Net à payer (historique)</div><div class="value">${fmt(s.netAPayer)}</div><div class="sub">Valeur importée du classeur</div></div>
+    <div class="card metric"><div class="label">Salaire brut</div><div class="value">${fmt(s.salaireBrut)}</div><div class="sub">Hors 13e mois</div></div>
+    <div class="card metric"><div class="label">Coefficient net</div><div class="value">${(num(data.salaryParameters.netCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div>
+    <div class="card metric"><div class="label">Coefficient imposable</div><div class="value">${(num(data.salaryParameters.taxableCoefficient)*100).toLocaleString('fr-FR',{maximumFractionDigits:3})}%</div><div class="sub">Paramètre de la feuille Salaire</div></div>
+  </div>
+  <section class="section card">
+    <h3>Modifier les paramètres de rémunération</h3>
+    <p class="muted">Les changements s’appliquent au mois sélectionné et aux mois suivants. Les données antérieures sont conservées.</p>
+    <div class="formgrid">
+      <label>Mutuelle santé (€)<input id="mutuelle" type="number" step="0.01" value="${num(s.mutuelle)}"></label>
+      <label>Salaire brut (€)<input id="gross" type="number" step="0.01" value="${num(s.salaireBrut)}"></label>
+      <label>Taux de prélèvement à la source (%)<input id="pas" type="number" step="0.01" value="${(num(s.pasRate)*100).toFixed(2)}"></label>
+      <label>Coefficient net (%)<input id="netCoef" type="number" step="0.0001" value="${num(data.salaryParameters.netCoefficient)*100}"></label>
+      <label>Coefficient imposable (%)<input id="taxCoef" type="number" step="0.0001" value="${num(data.salaryParameters.taxableCoefficient)*100}"></label>
+    </div>
+    <p><button class="primary" id="saveSalary">Appliquer à partir de ce mois</button></p>
+  </section>`;
+}
+
+function recalcFrom(start){
+  let ix=months().findIndex(m=>m.id===start);
+  if(ix<0)return;
+  for(let c of data.categories){
+    for(let i=ix;i<months().length;i++){
+      let id=months()[i].id;
+      let prior=i===0?num(c.initialCumulum):num(c.monthlyCumulums[months()[i-1].id]);
+      let expense=num(c.monthlyExpenses[id]);
+      let prov=num(c.monthlyProvisions[id]);
+      let transfer=(data.transfers||[]).filter(t=>t.month===id).reduce((a,t)=>a+(t.toCategoryId===c.id?num(t.amount):t.fromCategoryId===c.id?-num(t.amount):0),0);
+      c.monthlyCumulums[id]=prior+prov-expense+transfer;
+    }
+  }
+}
+
 function wire(){
- $('#addTransfer')?.addEventListener('click',addTransfer);$('#addCategory')?.addEventListener('click',addCategory);$('#addMonth')?.addEventListener('click',addMonth);
- $('#monthSelect')?.addEventListener('change',e=>{selectedMonth=e.target.value;render()});
- document.querySelectorAll('[data-details]').forEach(b=>b.addEventListener('click',()=>{let id=b.dataset.details,rows=document.querySelectorAll(`[data-subrow="${CSS.escape(id)}"]`),opening=[...rows].some(r=>r.classList.contains('hide'));rows.forEach(r=>r.classList.toggle('hide',!opening));b.textContent=opening?'▴':'▾'}));
- document.querySelectorAll('[data-edit-category]').forEach(b=>b.addEventListener('click',()=>editCategory(b.dataset.editCategory)));
- document.querySelectorAll('[data-remove-category]').forEach(b=>b.addEventListener('click',()=>{let c=cat(b.dataset.removeCategory);if(!confirm(`Supprimer la catégorie « ${c.name} » et ses données associées ? Cette opération est irréversible après export.`))return;data.categories=data.categories.filter(x=>x.id!==c.id);data.transactions=data.transactions.filter(t=>t.categoryId!==c.id);data.transfers=data.transfers.filter(t=>t.fromCategoryId!==c.id&&t.toCategoryId!==c.id);data.provisionChanges=data.provisionChanges.filter(x=>x.categoryId!==c.id);save();render()}));
- document.querySelectorAll('[data-edit-subpost]').forEach(b=>b.addEventListener('click',()=>editSubpost(b.dataset.editSubpost,Number(b.dataset.subIndex))));
- document.querySelectorAll('[data-delete-subpost]').forEach(b=>b.addEventListener('click',()=>{let c=cat(b.dataset.deleteSubpost),i=Number(b.dataset.subIndex),p=c?.subposts?.[i];if(!p||!confirm(`Supprimer le sous-poste « ${p.name} » ?`))return;c.subposts.splice(i,1);let si=months().findIndex(m=>m.id===selectedMonth);for(let j=si;j<months().length;j++)syncCategoryProvision(c,months()[j].id);recalcFrom(selectedMonth);save();render()}));
- document.querySelectorAll('[data-add-expense]').forEach(b=>b.addEventListener('click',()=>addCategoryExpense(b.dataset.addExpense)));
- $('#addMovement')?.addEventListener('click',addMovement);
- document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>{let t=data.transactions.find(x=>x.id===b.dataset.delete);if(!t||t.importedAggregate)return;if(!confirm('Supprimer ce mouvement ?'))return;data.transactions=data.transactions.filter(x=>x.id!==t.id);rebuildExpense(t.categoryId,t.month);recalcFrom(t.month);save();render()}));
- $('#saveSalary')?.addEventListener('click',saveSalary)
+  $('#addTransfer')?.addEventListener('click',addTransfer);
+  $('#addCategory')?.addEventListener('click',addCategory);
+  $('#addCategoryManage')?.addEventListener('click',addCategory);
+  $('#addMonth')?.addEventListener('click',addMonth);
+  $('#monthSelect')?.addEventListener('change',e=>{selectedMonth=e.target.value;render()});
+
+  document.querySelectorAll('[data-details]').forEach(b=>b.addEventListener('click',()=>{
+    let id=b.dataset.details,rows=document.querySelectorAll(`[data-subrow="${CSS.escape(id)}"]`),opening=[...rows].some(r=>r.classList.contains('hide'));
+    rows.forEach(r=>r.classList.toggle('hide',!opening));
+    b.textContent=opening?'▴':'▾';
+  }));
+
+  document.querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>{
+    let id=b.dataset.history,row=document.querySelector(`[data-histrow="${CSS.escape(id)}"]`);
+    if(row) row.classList.toggle('hide');
+  }));
+
+  document.querySelectorAll('[data-delete-tx]').forEach(b=>b.addEventListener('click',()=>{
+    let t=data.transactions.find(x=>x.id===b.dataset.deleteTx);
+    if(!t||t.importedAggregate)return;
+    if(!confirm('Supprimer cette dépense ?'))return;
+    data.transactions=data.transactions.filter(x=>x.id!==t.id);
+    rebuildExpense(t.categoryId,t.month);
+    recalcFrom(t.month);
+    save();
+    render();
+  }));
+
+  document.querySelectorAll('[data-edit-cumul]').forEach(b=>b.addEventListener('click',()=>editCumul(b.dataset.editCumul)));
+  document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
+  document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
+  document.querySelectorAll('[data-remove-category]').forEach(b=>b.addEventListener('click',()=>{
+    let c=cat(b.dataset.removeCategory);
+    if(!confirm(`Supprimer la catégorie « ${c.name} » et ses données associées ? Cette opération est irréversible après export.`))return;
+    data.categories=data.categories.filter(x=>x.id!==c.id);
+    data.transactions=data.transactions.filter(t=>t.categoryId!==c.id);
+    data.transfers=data.transfers.filter(t=>t.fromCategoryId!==c.id&&t.toCategoryId!==c.id);
+    data.provisionChanges=(data.provisionChanges||[]).filter(x=>x.categoryId!==c.id);
+    save();
+    render();
+  }));
+
+  document.querySelectorAll('[data-edit-subpost]').forEach(b=>b.addEventListener('click',()=>editSubpost(b.dataset.editSubpost,Number(b.dataset.subIndex))));
+  document.querySelectorAll('[data-delete-subpost]').forEach(b=>b.addEventListener('click',()=>{
+    let c=cat(b.dataset.deleteSubpost),i=Number(b.dataset.subIndex),p=c?.subposts?.[i];
+    if(!p||!confirm(`Supprimer le sous-poste « ${p.name} » ?`))return;
+    c.subposts.splice(i,1);
+    let si=months().findIndex(m=>m.id===selectedMonth);
+    for(let j=si;j<months().length;j++)syncCategoryProvision(c,months()[j].id);
+    recalcFrom(selectedMonth);
+    save();
+    render();
+  }));
+
+  document.querySelectorAll('[data-add-expense]').forEach(b=>b.addEventListener('click',()=>addCategoryExpense(b.dataset.addExpense)));
+  $('#saveSalary')?.addEventListener('click',saveSalary);
 }
-function syncCategoryProvision(c,mid){if(Array.isArray(c.subposts)&&c.subposts.length){c.monthlyProvisions=c.monthlyProvisions||{};c.monthlyProvisions[mid]=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[mid]),0)}}
-function editCategory(id){let c=cat(id);if(!c)return;let name=prompt('Libellé de la catégorie :',c.name);if(name===null)return;name=name.trim();if(!name){alert('Le libellé ne peut pas être vide.');return}if(data.categories.some(x=>x.id!==c.id&&x.name.toLowerCase()===name.toLowerCase())){alert('Cette catégorie existe déjà.');return}let current=Array.isArray(c.subposts)&&c.subposts.length?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[selectedMonth]),0):num(c.monthlyProvisions[selectedMonth]);let raw=prompt('Montant total de provision pour '+name+' (€) :',current.toFixed(2));if(raw===null)return;let total=Number(raw.replace(',','.'));if(!Number.isFinite(total)||total<0){alert('Saisissez un montant positif ou nul.');return}c.name=name;let start=months().findIndex(m=>m.id===selectedMonth);for(let j=start;j<months().length;j++){let mid=months()[j].id;if(Array.isArray(c.subposts)&&c.subposts.length){let old=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[mid]),0);if(old>0){c.subposts.forEach(p=>{p.monthlyValues=p.monthlyValues||{};p.monthlyValues[mid]=Math.round((num(p.monthlyValues[mid])*total/old)*100)/100});let diff=Math.round((total-c.subposts.reduce((a,p)=>a+num(p.monthlyValues[mid]),0))*100)/100;c.subposts[c.subposts.length-1].monthlyValues[mid]=num(c.subposts[c.subposts.length-1].monthlyValues[mid])+diff}else{c.subposts[0].monthlyValues=c.subposts[0].monthlyValues||{};c.subposts[0].monthlyValues[mid]=total;for(let k=1;k<c.subposts.length;k++)c.subposts[k].monthlyValues[mid]=0}syncCategoryProvision(c,mid)}else c.monthlyProvisions[mid]=total}data.provisionChanges.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,effectiveMonth:selectedMonth,amount:total,createdAt:new Date().toISOString(),source:'edition-poste'});recalcFrom(selectedMonth);save();render()}
-function editSubpost(categoryId,index){let c=cat(categoryId),p=c?.subposts?.[index];if(!p)return;let name=prompt('Libellé du sous-poste :',p.name);if(name===null)return;name=name.trim();if(!name){alert('Le libellé ne peut pas être vide.');return}let raw=prompt('Provision mensuelle du sous-poste (€) :',num(p.monthlyValues?.[selectedMonth]).toFixed(2));if(raw===null)return;let amount=Number(raw.replace(',','.'));if(!Number.isFinite(amount)||amount<0){alert('Saisissez un montant positif ou nul.');return}p.name=name;p.monthlyValues=p.monthlyValues||{};let start=months().findIndex(m=>m.id===selectedMonth);for(let j=start;j<months().length;j++){let mid=months()[j].id;p.monthlyValues[mid]=amount}for(let j=start;j<months().length;j++)syncCategoryProvision(c,months()[j].id);data.provisionChanges.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,subpostName:name,effectiveMonth:selectedMonth,amount,createdAt:new Date().toISOString(),source:'edition-sous-poste'});recalcFrom(selectedMonth);save();render()}
-function addMonth(){let last=months()[months().length-1];if(!last){alert('Aucun mois de référence.');return}let [y,m]=last.id.split('-').map(Number),d=new Date(y,m,1),id=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(months().some(x=>x.id===id)){alert('Ce mois existe déjà.');return}let label=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});label=label.charAt(0).toLocaleUpperCase('fr-FR')+label.slice(1);data.months.push({id,label,year:d.getFullYear(),month:d.getMonth()+1});for(let c of data.categories){c.monthlyProvisions=c.monthlyProvisions||{};c.monthlyExpenses=c.monthlyExpenses||{};c.monthlyCumulums=c.monthlyCumulums||{};c.monthlyProvisions[id]=num(c.monthlyProvisions[last.id]);c.monthlyExpenses[id]=0;c.monthlyCumulums[id]=num(c.monthlyCumulums[last.id]);for(let p of (c.subposts||[])){p.monthlyValues=p.monthlyValues||{};p.monthlyValues[id]=num(p.monthlyValues[last.id])}}data.salaryParameters.monthly[id]=JSON.parse(JSON.stringify(data.salaryParameters.monthly[last.id]||{}));recalcFrom(id);selectedMonth=id;save();render();alert('Le mois '+label+' a été ajouté avec les provisions et paramètres du mois précédent.')}
-function addCategoryExpense(categoryId){let c=cat(categoryId);if(!c)return;let html=`<div class="card section" id="categoryExpenseForm"><h3>Ajouter une dépense · ${esc(c.name)}</h3><div class="formgrid"><label>Date de la dépense<input id="catExpenseDate" type="date" value="${selectedMonth}-01"></label><label>Libellé<input id="catExpenseLabel" placeholder="Ex. Courses au supermarché"></label><label>Montant (€)<input id="catExpenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00"></label></div><p><button class="primary" id="confirmCategoryExpense">Enregistrer</button> <button class="soft" id="cancelCategoryExpense">Annuler</button></p></div>`;$('#app').insertAdjacentHTML('beforeend',html);$('#categoryExpenseForm').scrollIntoView({behavior:'smooth',block:'center'});$('#cancelCategoryExpense').onclick=()=>$('#categoryExpenseForm').remove();$('#confirmCategoryExpense').onclick=()=>{let date=$('#catExpenseDate').value,label=$('#catExpenseLabel').value.trim(),amount=Number($('#catExpenseAmount').value);if(!date||!label||!Number.isFinite(amount)||amount<=0){alert('Indiquez une date, un libellé et un montant positif.');return}let mid=date.slice(0,7);if(!months().some(m=>m.id===mid)){alert('La date doit appartenir à un mois présent dans le budget. Ajoutez ce mois si nécessaire.');return}data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date,type:'depense',label,amount,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});c.monthlyExpenses[mid]=num(c.monthlyExpenses[mid])+amount;recalcFrom(mid);save();render()}}
-function addCategory(){let name=prompt('Libellé de la nouvelle catégorie :');if(name===null)return;name=name.trim();if(!name){alert('Le libellé ne peut pas être vide.');return}if(data.categories.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert('Cette catégorie existe déjà.');return}let id='cat-'+(crypto.randomUUID?.()||String(Date.now()));let values=Object.fromEntries(months().map(m=>[m.id,0]));data.categories.push({id,name,sourceRows:{expense:null,provision:null,cumulative:null},subposts:[],monthlyExpenses:{...values},monthlyProvisions:{...values},monthlyCumulums:{...values},initialCumulum:0,sourceFormulas:{}});save();render()}
-function rebuildExpense(cid,mid){let c=cat(cid);c.monthlyExpenses[mid]=data.transactions.filter(t=>t.categoryId===cid&&t.month===mid).reduce((a,t)=>a+num(t.amount),0)}
-function addTransfer(){let opts=data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');let html=`<div class="card section" id="transferForm"><h3>Transfert entre catégories · ${esc(monthLabel(selectedMonth))}</h3><div class="formgrid"><label>Catégorie de départ<select id="fromCat">${opts}</select></label><label>Catégorie d’arrivée<select id="toCat">${opts}</select></label><label>Montant (€)<input id="transferAmount" type="number" min="0.01" step="0.01"></label></div><p><button class="primary" id="confirmTransfer">Valider le transfert</button> <button class="soft" id="cancelTransfer">Annuler</button></p></div>`;$('#app').insertAdjacentHTML('beforeend',html);$('#cancelTransfer').onclick=()=>$('#transferForm').remove();$('#confirmTransfer').onclick=()=>{let from=$('#fromCat').value,to=$('#toCat').value,amount=Number($('#transferAmount').value);if(from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez deux catégories différentes et un montant positif.');return}data.transfers.push({id:crypto.randomUUID?.()||String(Date.now()),month:selectedMonth,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});recalcFrom(selectedMonth);save();render()}}
-function addMovement(){let html=`<div class="card section" id="movementForm"><h3>Ajouter un mouvement · ${esc(monthLabel(selectedMonth))}</h3><div class="formgrid"><label>Catégorie<select id="mCat">${data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label><label>Type<select id="mType"><option value="depense">Dépense</option><option value="remboursement">Remboursement</option><option value="deduction">Déduction</option></select></label><label>Libellé<input id="mLabel" placeholder="Ex. Courses, facture…"></label><label>Montant (€)<input id="mAmount" type="number" min="0" step="0.01" placeholder="0,00"></label></div><p><button class="primary" id="confirmMovement">Enregistrer</button> <button class="soft" id="cancelMovement">Annuler</button></p></div>`;$('#app').insertAdjacentHTML('beforeend',html);$('#cancelMovement').onclick=()=>$('#movementForm').remove();$('#confirmMovement').onclick=()=>{let cid=$('#mCat').value,type=$('#mType').value,label=$('#mLabel').value.trim(),amount=Number($('#mAmount').value);if(!label||!Number.isFinite(amount)||amount<=0){alert('Indiquez un libellé et un montant positif.');return}let signed=type==='depense'?amount:-amount;data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:cid,month:selectedMonth,type,label,amount:signed,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});let c=cat(cid);c.monthlyExpenses[selectedMonth]=num(c.monthlyExpenses[selectedMonth])+signed;recalcFrom(selectedMonth);save();render()}}
-function saveSalary(){let vals={mutuelle:Number($('#mutuelle').value),salaireBrut:Number($('#gross').value),pasRate:Number($('#pas').value)/100,netCoefficient:Number($('#netCoef').value)/100,taxableCoefficient:Number($('#taxCoef').value)/100};if(Object.values(vals).some(v=>!Number.isFinite(v))){alert('Vérifiez les paramètres saisis.');return}data.salaryChanges.push({effectiveMonth:selectedMonth,values:vals,createdAt:new Date().toISOString()});data.salaryParameters.netCoefficient=vals.netCoefficient;data.salaryParameters.taxableCoefficient=vals.taxableCoefficient;let start=months().findIndex(m=>m.id===selectedMonth);for(let i=start;i<months().length;i++){let id=months()[i].id,s=data.salaryParameters.monthly[id]||{};let gross=vals.salaireBrut,total=gross+gross/12,taxable=total*vals.taxableCoefficient,before=total*vals.netCoefficient;s.mutuelle=vals.mutuelle;s.salaireBrut=gross;s.treiziemeMois=gross/12;s.totalBrut=total;s.netImposable=taxable;s.netAvantImpot=before;s.pasRate=vals.pasRate;s.prelevementSource=taxable*vals.pasRate;s.netAPayer=before-s.prelevementSource;data.salaryParameters.monthly[id]=s}save();render()}
-function download(obj,name,type){let blob=new Blob([JSON.stringify(obj,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}$('#importBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let parsed=JSON.parse(await file.text());if(!parsed.months||!parsed.categories||!parsed.salaryParameters)throw Error('Structure JSON MonBudget non reconnue');data=parsed;selectedMonth=months().some(m=>m.id===new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'))?new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'):(months()[0]?.id||'2026-01');save();render()}catch(err){alert('Import impossible : '+err.message)}e.target.value=''};$('#exportBtn').onclick=()=>{if(!data){alert('Importez d’abord un fichier budget JSON.');return}save();let d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'@'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');download(data,stamp+'_budget.json','application/json')};document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});try{let cached=localStorage.getItem(KEY);if(cached){data=JSON.parse(cached);selectedMonth=months().some(m=>m.id===new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'))?new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'):(months()[0]?.id||'2026-01');$('#status').textContent='Données restaurées depuis le stockage local de cet appareil.';render()}}catch(e){$('#status').textContent='Le stockage local n’a pas pu être restauré.'}
+
+function syncCategoryProvision(c,mid){
+  if(Array.isArray(c.subposts)&&c.subposts.length){
+    c.monthlyProvisions=c.monthlyProvisions||{};
+    c.monthlyProvisions[mid]=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[mid]),0);
+  }
+}
+
+/* Modifier le montant Cumulé du poste */
+function editCumul(id){
+  let c=cat(id);if(!c)return;
+  let current=num(c.monthlyCumulums[selectedMonth]);
+  openModal(
+    `Modifier le cumulé · ${c.name}`,
+    `<div class="formgrid" style="grid-template-columns:1fr">
+      <label>Montant cumulé (€) pour ${esc(monthLabel(selectedMonth))}
+        <input id="editCumulInput" type="number" step="0.01" value="${current.toFixed(2)}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveCumulBtn">Enregistrer</button>`,
+    ()=>{
+      $('#editCumulInput').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveCumulBtn').onclick=()=>{
+        let newVal=Number(String($('#editCumulInput').value).replace(',','.'));
+        if(!Number.isFinite(newVal)){alert('Saisissez un montant valide.');return}
+        let ix=months().findIndex(m=>m.id===selectedMonth);
+        let expense=num(c.monthlyExpenses[selectedMonth]);
+        let prov=num(c.monthlyProvisions[selectedMonth]);
+        let transfer=(data.transfers||[]).filter(t=>t.month===selectedMonth).reduce((a,t)=>a+(t.toCategoryId===c.id?num(t.amount):t.fromCategoryId===c.id?-num(t.amount):0),0);
+        // Ajuster la base pour que le cumulé du mois sélectionné soit exactement newVal
+        let desiredPrior=newVal-(prov-expense+transfer);
+        if(ix===0){
+          c.initialCumulum=desiredPrior;
+        }else{
+          c.monthlyCumulums[months()[ix-1].id]=desiredPrior;
+        }
+        c.monthlyCumulums[selectedMonth]=newVal;
+        if(ix+1<months().length) recalcFrom(months()[ix+1].id);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+/* Ajouter un sous-poste */
+function addSubpost(categoryId){
+  let c=cat(categoryId);if(!c)return;
+  openModal(
+    `Nouveau sous-poste · ${c.name}`,
+    `<div class="formgrid">
+      <label>Libellé du sous-poste
+        <input id="newSubName" placeholder="Ex. Loyer, Assurance…">
+      </label>
+      <label>Provision mensuelle (€)
+        <input id="newSubAmount" type="number" min="0" step="0.01" placeholder="0,00" value="0.00">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveNewSubBtn">Créer</button>`,
+    ()=>{
+      $('#newSubName').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveNewSubBtn').onclick=()=>{
+        let name=$('#newSubName').value.trim();
+        let amount=Number(String($('#newSubAmount').value).replace(',','.'));
+        if(!name){alert('Le libellé ne peut pas être vide.');return}
+        if(!Number.isFinite(amount)||amount<0){alert('Saisissez un montant positif ou nul.');return}
+        c.subposts=Array.isArray(c.subposts)?c.subposts:[];
+        let mv={};
+        let start=months().findIndex(m=>m.id===selectedMonth);
+        months().forEach((m,idx)=>{mv[m.id]=idx>=start?amount:0});
+        c.subposts.push({name,monthlyValues:mv});
+        for(let j=start;j<months().length;j++) syncCategoryProvision(c,months()[j].id);
+        recalcFrom(selectedMonth);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+function editSubpost(categoryId,index){
+  let c=cat(categoryId),p=c?.subposts?.[index];if(!p)return;
+  openModal(
+    `Modifier le sous-poste · ${c.name}`,
+    `<div class="formgrid">
+      <label>Libellé du sous-poste
+        <input id="editSubName" value="${esc(p.name)}">
+      </label>
+      <label>Provision mensuelle (€)
+        <input id="editSubAmount" type="number" min="0" step="0.01" value="${num(p.monthlyValues?.[selectedMonth]).toFixed(2)}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveEditSubBtn">Enregistrer</button>`,
+    ()=>{
+      $('#editSubName').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveEditSubBtn').onclick=()=>{
+        let name=$('#editSubName').value.trim();
+        let amount=Number(String($('#editSubAmount').value).replace(',','.'));
+        if(!name){alert('Le libellé ne peut pas être vide.');return}
+        if(!Number.isFinite(amount)||amount<0){alert('Saisissez un montant positif ou nul.');return}
+        p.name=name;
+        p.monthlyValues=p.monthlyValues||{};
+        let start=months().findIndex(m=>m.id===selectedMonth);
+        for(let j=start;j<months().length;j++){p.monthlyValues[months()[j].id]=amount}
+        for(let j=start;j<months().length;j++)syncCategoryProvision(c,months()[j].id);
+        (data.provisionChanges=data.provisionChanges||[]).push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,subpostName:name,effectiveMonth:selectedMonth,amount,createdAt:new Date().toISOString(),source:'edition-sous-poste'});
+        recalcFrom(selectedMonth);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+/* Ajouter un mois en popup */
+function addMonth(){
+  let last=months()[months().length-1];
+  if(!last){alert('Aucun mois de référence.');return}
+  let [y,m]=last.id.split('-').map(Number),d=new Date(y,m,1),id=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  let label=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  label=label.charAt(0).toLocaleUpperCase('fr-FR')+label.slice(1);
+  openModal(
+    'Ajouter un mois',
+    `<p style="margin:0 0 8px">Voulez-vous ajouter le mois suivant : <strong>${esc(label)}</strong> ?</p><p class="muted" style="margin:0;font-size:13px">Les provisions et paramètres du mois précédent seront automatiquement repris.</p>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmAddMonthBtn">Ajouter ${esc(label)}</button>`,
+    ()=>{
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmAddMonthBtn').onclick=()=>{
+        if(months().some(x=>x.id===id)){alert('Ce mois existe déjà.');closeModal();return}
+        data.months.push({id,label,year:d.getFullYear(),month:d.getMonth()+1});
+        for(let c of data.categories){
+          c.monthlyProvisions=c.monthlyProvisions||{};
+          c.monthlyExpenses=c.monthlyExpenses||{};
+          c.monthlyCumulums=c.monthlyCumulums||{};
+          c.monthlyProvisions[id]=num(c.monthlyProvisions[last.id]);
+          c.monthlyExpenses[id]=0;
+          c.monthlyCumulums[id]=num(c.monthlyCumulums[last.id]);
+          for(let p of (c.subposts||[])){p.monthlyValues=p.monthlyValues||{};p.monthlyValues[id]=num(p.monthlyValues[last.id])}
+        }
+        data.salaryParameters.monthly[id]=JSON.parse(JSON.stringify(data.salaryParameters.monthly[last.id]||{}));
+        recalcFrom(id);
+        selectedMonth=id;
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+/* Ajouter une dépense : sans libellé, valeurs négatives autorisées, en popup */
+function addCategoryExpense(categoryId){
+  let c=cat(categoryId);if(!c)return;
+  openModal(
+    `Ajouter une dépense · ${c.name}`,
+    `<div class="formgrid">
+      <label>Date de la dépense
+        <input id="catExpenseDate" type="date" value="${selectedMonth}-01">
+      </label>
+      <label>Montant (€) — négatif autorisé
+        <input id="catExpenseAmount" type="number" step="0.01" placeholder="0,00">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmCategoryExpense">Enregistrer</button>`,
+    ()=>{
+      $('#catExpenseAmount').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmCategoryExpense').onclick=()=>{
+        let date=$('#catExpenseDate').value;
+        let amount=Number(String($('#catExpenseAmount').value).replace(',','.'));
+        if(!date||!Number.isFinite(amount)||amount===0){alert('Indiquez une date et un montant non nul (positif ou négatif).');return}
+        let mid=date.slice(0,7);
+        if(!months().some(m=>m.id===mid)){alert('La date doit appartenir à un mois présent dans le budget. Ajoutez ce mois si nécessaire.');return}
+        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date,type:'depense',label:'',amount,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});
+        c.monthlyExpenses[mid]=num(c.monthlyExpenses[mid])+amount;
+        recalcFrom(mid);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+/* Ajouter une catégorie en popup */
+function addCategory(){
+  openModal(
+    'Ajouter une catégorie',
+    `<div class="formgrid" style="grid-template-columns:1fr">
+      <label>Libellé de la nouvelle catégorie
+        <input id="newCatName" placeholder="Ex. Loisirs, Épargne…">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmAddCatBtn">Ajouter</button>`,
+    ()=>{
+      $('#newCatName').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmAddCatBtn').onclick=()=>{
+        let name=$('#newCatName').value.trim();
+        if(!name){alert('Le libellé ne peut pas être vide.');return}
+        if(data.categories.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert('Cette catégorie existe déjà.');return}
+        let id='cat-'+(crypto.randomUUID?.()||String(Date.now()));
+        let values=Object.fromEntries(months().map(m=>[m.id,0]));
+        data.categories.push({id,name,sourceRows:{expense:null,provision:null,cumulative:null},subposts:[],monthlyExpenses:{...values},monthlyProvisions:{...values},monthlyCumulums:{...values},initialCumulum:0,sourceFormulas:{}});
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+/* Renommer une catégorie (onglet Gérer les catégories) */
+function renameCategory(id){
+  let c=cat(id);if(!c)return;
+  openModal(
+    'Modifier la catégorie',
+    `<div class="formgrid" style="grid-template-columns:1fr">
+      <label>Nouveau libellé
+        <input id="renameCatInput" value="${esc(c.name)}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmRenameCatBtn">Enregistrer</button>`,
+    ()=>{
+      $('#renameCatInput').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmRenameCatBtn').onclick=()=>{
+        let name=$('#renameCatInput').value.trim();
+        if(!name){alert('Le libellé ne peut pas être vide.');return}
+        if(data.categories.some(x=>x.id!==c.id&&x.name.toLowerCase()===name.toLowerCase())){alert('Cette catégorie existe déjà.');return}
+        c.name=name;
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+function rebuildExpense(cid,mid){
+  let c=cat(cid);
+  c.monthlyExpenses[mid]=data.transactions.filter(t=>t.categoryId===cid&&t.month===mid).reduce((a,t)=>a+num(t.amount),0);
+}
+
+/* Transfert en popup */
+function addTransfer(){
+  let opts=data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  openModal(
+    `Transfert entre catégories · ${monthLabel(selectedMonth)}`,
+    `<div class="formgrid">
+      <label>Catégorie de départ<select id="fromCat">${opts}</select></label>
+      <label>Catégorie d’arrivée<select id="toCat">${opts}</select></label>
+      <label style="grid-column:1 / -1">Montant (€)<input id="transferAmount" type="number" min="0.01" step="0.01" placeholder="0,00"></label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmTransfer">Valider le transfert</button>`,
+    ()=>{
+      if(data.categories.length>1) $('#toCat').selectedIndex=1;
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmTransfer').onclick=()=>{
+        let from=$('#fromCat').value,to=$('#toCat').value,amount=Number(String($('#transferAmount').value).replace(',','.'));
+        if(from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez deux catégories différentes et un montant positif.');return}
+        (data.transfers=data.transfers||[]).push({id:crypto.randomUUID?.()||String(Date.now()),month:selectedMonth,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});
+        recalcFrom(selectedMonth);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+function saveSalary(){
+  let vals={mutuelle:Number($('#mutuelle').value),salaireBrut:Number($('#gross').value),pasRate:Number($('#pas').value)/100,netCoefficient:Number($('#netCoef').value)/100,taxableCoefficient:Number($('#taxCoef').value)/100};
+  if(Object.values(vals).some(v=>!Number.isFinite(v))){alert('Vérifiez les paramètres saisis.');return}
+  (data.salaryChanges=data.salaryChanges||[]).push({effectiveMonth:selectedMonth,values:vals,createdAt:new Date().toISOString()});
+  data.salaryParameters.netCoefficient=vals.netCoefficient;
+  data.salaryParameters.taxableCoefficient=vals.taxableCoefficient;
+  let start=months().findIndex(m=>m.id===selectedMonth);
+  for(let i=start;i<months().length;i++){
+    let id=months()[i].id,s=data.salaryParameters.monthly[id]||{};
+    let gross=vals.salaireBrut,total=gross+gross/12,taxable=total*vals.taxableCoefficient,before=total*vals.netCoefficient;
+    s.mutuelle=vals.mutuelle;s.salaireBrut=gross;s.treiziemeMois=gross/12;s.totalBrut=total;s.netImposable=taxable;s.netAvantImpot=before;s.pasRate=vals.pasRate;s.prelevementSource=taxable*vals.pasRate;s.netAPayer=before-s.prelevementSource;
+    data.salaryParameters.monthly[id]=s;
+  }
+  save();
+  render();
+}
+
+function download(obj,name,type){
+  let blob=new Blob([JSON.stringify(obj,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('#importBtn').onclick=()=>$('#fileInput').click();
+$('#fileInput').onchange=async e=>{
+  let file=e.target.files[0];if(!file)return;
+  try{
+    let parsed=JSON.parse(await file.text());
+    if(!parsed.months||!parsed.categories||!parsed.salaryParameters)throw Error('Structure JSON MonBudget non reconnue');
+    data=parsed;
+    selectedMonth=months().some(m=>m.id===new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'))?new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'):(months()[0]?.id||'2026-01');
+    save();
+    render();
+  }catch(err){alert('Import impossible : '+err.message)}
+  e.target.value='';
+};
+$('#exportBtn').onclick=()=>{
+  if(!data){alert('Importez d’abord un fichier budget JSON.');return}
+  save();
+  let d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'@'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');
+  download(data,stamp+'_budget.json','application/json');
+};
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+try{
+  let cached=localStorage.getItem(KEY);
+  if(cached){
+    data=JSON.parse(cached);
+    selectedMonth=months().some(m=>m.id===new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'))?new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'):(months()[0]?.id||'2026-01');
+    $('#status').textContent='Données restaurées depuis le stockage local de cet appareil.';
+    render();
+  }
+}catch(e){$('#status').textContent='Le stockage local n’a pas pu être restauré.'}
 })();
 </script></body></html>
