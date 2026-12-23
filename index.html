@@ -56,26 +56,20 @@ button.pastel-teal-btn{background:var(--teal);color:var(--teal-ink)}
 button.pastel-peach-btn{background:var(--peach);color:var(--peach-ink)}
 button.danger{background:var(--red);color:var(--red-ink)}
 
-.wrap{max-width:1420px;margin:auto;padding:18px clamp(10px,2.2vw,24px) 48px}
-.top{
-  display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  margin-bottom:14px;padding:13px 18px;border-radius:18px;
-  background:linear-gradient(135deg,#ffffff 0%,#f1f4ff 55%,#f6efff 100%);
-  box-shadow:var(--shadow);border:1px solid #e7ecfa;
-}
-.brand h1{font-size:24px;margin:0;letter-spacing:-.6px;color:#233158}
-.brand p{margin:1px 0 0;color:var(--muted);font-size:13px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
+.wrap{max-width:1420px;margin:auto;padding:12px clamp(10px,2.2vw,24px) 48px}
 
-.nav{
-  display:flex;gap:6px;overflow:auto;padding:4px;
-  background:#e6ecf7;border-radius:14px;margin:12px 0 14px;
+/* Barre de navigation unique avec onglets à gauche et Importer/Exporter à droite */
+.nav-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:5px 6px;background:#e6ecf7;border-radius:14px;margin:0 0 6px;
 }
-.nav button{white-space:nowrap;background:transparent;color:#5f6d86;padding:8px 13px}
-.nav button.active{background:white;color:#3349a6;box-shadow:0 3px 10px rgba(36,59,100,.1);font-weight:700}
+.nav-tabs{display:flex;gap:6px;overflow:auto}
+.nav-tabs button{white-space:nowrap;background:transparent;color:#5f6d86;padding:8px 13px}
+.nav-tabs button.active{background:white;color:#3349a6;box-shadow:0 3px 10px rgba(36,59,100,.1);font-weight:700}
+.nav-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.nav-actions button{padding:7px 12px;font-size:12.5px}
 
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
-.toolbar h2{font-size:19px;margin:0;color:#233158}
+.toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 10px}
 .toolbar-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .field{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
 .field input,.field select,input,select{
@@ -102,9 +96,9 @@ button.danger{background:var(--red);color:var(--red-ink)}
 
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
 .card{background:var(--card);border-radius:16px;padding:13px 15px;box-shadow:var(--shadow);min-width:0;border:1px solid #edf1f8}
-.metric{min-height:92px}
+.metric{min-height:84px}
 .metric .label{font-size:12px;color:var(--muted);font-weight:500}
-.metric .value{font-size:clamp(19px,2.2vw,25px);font-weight:750;letter-spacing:-.6px;margin:5px 0 1px}
+.metric .value{font-size:clamp(19px,2.2vw,25px);font-weight:750;letter-spacing:-.6px;margin:4px 0 1px}
 .metric .sub{font-size:11.5px;color:var(--muted)}
 .pastel-blue{background:linear-gradient(135deg,#edf3ff 0%,#e3ecff 100%);border-color:#d9e5ff}
 .pastel-green{background:linear-gradient(135deg,#eaf8f0 0%,#def3e7 100%);border-color:#cdebd9}
@@ -180,6 +174,7 @@ th.subhdr.is-actual-current{
 .pill{display:inline-block;padding:2px 6px;border-radius:99px;font-size:10.5px;background:var(--lav);color:var(--lav-ink);font-weight:500}
 .pill.transfer-out{background:var(--peach);color:var(--peach-ink)}
 .pill.transfer-in{background:var(--green);color:var(--green-ink)}
+.pill.expense-pill{background:#f0f3f9;color:#46536b}
 .row-actions{display:flex;gap:3px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}
 .row-actions button{padding:3px 6px;min-width:25px;line-height:1.1;border-radius:7px;font-size:12px}
 .sub-actions{display:flex;gap:3px;justify-content:flex-end}
@@ -188,16 +183,29 @@ th.subhdr.is-actual-current{
 tr.subrow td{background:#f9fbff;padding-top:3px;padding-bottom:3px;font-size:12px}
 tr.histrow td{background:#f5f8ff;font-size:11.5px;padding:4px 5px;vertical-align:top}
 .hist-box{padding:5px 7px;border-radius:8px;background:#fff;border:1px solid #e2e8f4}
-.hist-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3.5px 2px;border-bottom:1px solid #eef1f7;flex-wrap:wrap}
+
+/* Alignement propre en colonnes dans l'historique des mouvements */
+.hist-item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 82px 22px;
+  align-items:center;
+  gap:6px;
+  padding:3.5px 2px;
+  border-bottom:1px solid #eef1f7;
+}
 .hist-item:last-child{border-bottom:0}
 .hist-left{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
-.hist-right{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-left:auto}
-.cumul-trace{font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;background:#f4f6fb;padding:1px 5px;border-radius:5px;border:1px solid #e6ebf5}
+.hist-mid{display:flex;justify-content:flex-end;align-items:center;white-space:nowrap}
+.hist-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.hist-amt-histo{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;color:#273552}
+.hist-act{display:flex;justify-content:center;align-items:center}
+
+.cumul-trace{font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;background:#f4f6fb;padding:1px 6px;border-radius:5px;border:1px solid #e6ebf5}
 .cumul-trace s{opacity:.7;text-decoration:line-through}
 .cumul-trace strong{font-weight:700;color:#273552}
 .cumul-trace .pos{color:var(--green-ink)}
 .cumul-trace .neg{color:var(--red-ink)}
-.histo-cumul-badge{font-size:10.5px;padding:1px 5px;border-radius:5px;background:#f0f3f9;color:#46536b;border:1px solid #e2e8f4}
+.histo-cumul-badge{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#f0f3f9;color:#46536b;border:1px solid #e2e8f4}
 .histo-cumul-badge.pos{background:var(--green);color:var(--green-ink);border-color:#cdebd9}
 .histo-cumul-badge.neg{background:var(--red);color:var(--red-ink);border-color:#f8d4d7}
 .hist-empty{color:var(--muted);font-style:italic;padding:2px 0;font-size:11px}
@@ -205,9 +213,14 @@ tr.histrow td{background:#f5f8ff;font-size:11.5px;padding:4px 5px;vertical-align
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .formgrid label{display:grid;gap:4px;color:var(--muted);font-size:12.5px}
 .formgrid input,.formgrid select{width:100%}
-.status{font-size:11.5px;color:var(--muted);margin-top:2px;padding-left:4px}
+.status{font-size:11px;color:var(--muted);margin:0 0 8px;padding-left:4px}
+
+.catname-wrap{display:flex;align-items:center;gap:7px}
+.cat-check{width:15px;height:15px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;margin:0}
+.cat-check:disabled{cursor:not-allowed;opacity:.4}
 .catname{color:#273552}
-.cat-cell{min-width:150px}
+.cat-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#526fe5;font-weight:600}
+.cat-cell{min-width:190px}
 .hide{display:none!important}
 
 /* Modal / Popup */
@@ -220,41 +233,37 @@ tr.histrow td{background:#f5f8ff;font-size:11.5px;padding:4px 5px;vertical-align
 
 @media(max-width:850px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wrap{padding-top:12px}
-  .brand h1{font-size:22px}
+  .wrap{padding-top:10px}
 }
 @media(max-width:720px){
-  /* Sur téléphone : afficher uniquement la période centrale (période en cours / sélectionnée) */
   .month-col-0,.month-col-2{display:none!important}
   table.budget-table{min-width:0!important}
-  .cat-cell{min-width:110px}
+  .cat-cell{min-width:140px}
   .grid{grid-template-columns:1fr 1fr;gap:8px}
   .card{padding:11px;border-radius:14px}
-  .metric{min-height:84px}
+  .metric{min-height:78px}
   .metric .value{font-size:18px}
-  .actions button{padding:7px 10px;font-size:12px}
+  .nav-actions button{padding:6px 10px;font-size:12px}
   .formgrid{grid-template-columns:1fr}
-  .top{align-items:flex-start}
-  .toolbar{align-items:flex-start}
-  .nav{margin:10px 0}
-  .nav button{padding:7px 11px;font-size:12.5px}
+  .toolbar{align-items:flex-start;justify-content:flex-start}
+  .nav-tabs button{padding:7px 11px;font-size:12.5px}
+  .hist-item{grid-template-columns:minmax(0,1fr) auto 72px 20px;gap:4px}
 }
 </style></head>
 <body><div class="wrap">
-<header class="top">
-  <div class="brand"><h1>MonBudget</h1><p>Votre budget, mois après mois.</p></div>
-  <div class="actions">
+<nav class="nav-bar" aria-label="Navigation">
+  <div class="nav-tabs">
+    <button class="active" data-tab="budget">Suivi Budget</button>
+    <button data-tab="manage-categories">Gérer les catégories</button>
+    <button data-tab="settings">Paramètres</button>
+  </div>
+  <div class="nav-actions">
     <button class="pastel-teal-btn" id="importBtn">Importer JSON</button>
     <button class="primary" id="exportBtn">Exporter une sauvegarde</button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
-</header>
-<div class="status" id="status">Aucun fichier importé. Importez votre budget JSON pour commencer.</div>
-<nav class="nav" aria-label="Navigation">
-  <button class="active" data-tab="budget">Suivi Budget</button>
-  <button data-tab="manage-categories">Gérer les catégories</button>
-  <button data-tab="settings">Paramètres</button>
 </nav>
+<div class="status" id="status">Aucun fichier importé. Importez votre budget JSON pour commencer.</div>
 <main id="app"><div class="empty">Importez votre fichier JSON pour afficher votre budget.</div></main>
 </div>
 <div id="modalRoot"></div>
@@ -264,6 +273,7 @@ const KEY='monbudget.data.v1';
 const now=new Date();
 const currentMonthId=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 let data=null,tab='budget',selectedMonth=currentMonthId;
+let selectedTransferCats=[]; // Max 2 postes cochés pour transfert rapide
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const num=n=>Number(n)||0;
@@ -271,6 +281,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const monthLabel=id=>data?.months.find(m=>m.id===id)?.label||id;
 const months=()=>data?.months||[];
 const cat=id=>data.categories.find(c=>c.id===id);
+const catCode=ci=>String((ci+1)*10).padStart(3,'0');
+const subCode=(ci,si)=>`${catCode(ci)}-${String(si+1).padStart(2,'0')}`;
 const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Modifications enregistrées sur cet appareil · '+new Date().toLocaleString('fr-FR')}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
 function salaryFor(id){return data.salaryParameters.monthly[id]||{}}
 function provisionsTotal(id){return data.categories.reduce((a,c)=>a+num(c.monthlyProvisions[id]),0)}
@@ -279,8 +291,9 @@ function monthOptions(selId){
   const target=selId||selectedMonth;
   return months().map(m=>`<option value="${m.id}" ${m.id===target?'selected':''}>${esc(m.label)}</option>`).join('');
 }
-function shell(title,extra='',showMonth=true){
-  return `<div class="toolbar"><h2>${title}</h2><div class="toolbar-actions">${showMonth?`<div class="field"><label for="monthSelect">Mois</label><select id="monthSelect">${monthOptions()}</select></div>`:''}${extra}</div></div>`;
+function shell(extra='',showMonth=true){
+  if(!extra && !showMonth) return '';
+  return `<div class="toolbar"><div class="toolbar-actions">${showMonth?`<div class="field"><label for="monthSelect">Mois</label><select id="monthSelect">${monthOptions()}</select></div>`:''}${extra}</div></div>`;
 }
 
 /* Vérifie si une période est strictement antérieure à 12 mois par rapport au mois en cours */
@@ -319,6 +332,8 @@ function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
 function render(){
   if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier JSON pour afficher votre budget.</div>';return}
   if(!['budget','manage-categories','settings'].includes(tab)) tab='budget';
+  // Nettoyer d'éventuelles catégories supprimées
+  selectedTransferCats=selectedTransferCats.filter(id=>data.categories.some(c=>c.id===id)).slice(0,2);
   $('#app').innerHTML=tab==='budget'?suiviBudget():tab==='manage-categories'?manageCategories():settings();
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   wire();
@@ -351,9 +366,8 @@ function getMovementsFor(categoryId,monthId){
     ...userTxs.map(t=>({
       kind:'tx',
       id:t.id,
-      date:t.date||monthLabel(t.month),
       amount:num(t.amount),
-      deltaCumul:-num(t.amount), // une dépense positive réduit le cumulé, une dépense négative l'augmente
+      deltaCumul:-num(t.amount),
       sortKey:String(t.createdAt||t.date||t.id)
     })),
     ...trs.map(t=>{
@@ -406,9 +420,9 @@ function suiviBudget(){
   const prov=provisionsTotal(centerMonth?.id||selectedMonth);
   const bal=netSalary(centerMonth?.id||selectedMonth)-prov;
   const totalCats=data.categories.length;
+  const maxChecked=selectedTransferCats.length>=2;
 
   return `<div class="toolbar">
-    <h2>Suivi Budget</h2>
     <div class="toolbar-actions">
       <div class="month-nav" aria-label="Navigation des mois">
         <button type="button" class="recenter-btn" id="recenterMonthBtn" title="Revenir à la période en cours" aria-label="Revenir à la période en cours">Aujourd'hui</button>
@@ -417,7 +431,7 @@ function suiviBudget(){
         <button type="button" id="nextMonthBtn" ${canNext?'':'disabled'} title="Mois suivant" aria-label="Mois suivant">→</button>
       </div>
       <button class="primary" id="addCategory" title="Ajouter une catégorie" aria-label="Ajouter une catégorie">Catégorie</button>
-      <button class="pastel-lav-btn" id="addTransfer" title="Transférer un montant entre catégories" aria-label="Transférer">⇄ Transfert</button>
+      <button class="pastel-lav-btn" id="addTransfer" title="Transférer entre les 2 postes cochés" aria-label="Transférer">⇄ Transfert${selectedTransferCats.length?` (${selectedTransferCats.length}/2)`:''}</button>
       <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter un mois">Mois suivant</button>
     </div>
   </div>
@@ -467,13 +481,20 @@ function suiviBudget(){
       ${data.categories.map((c,ci)=>{
         const hasSubs=Array.isArray(c.subposts)&&c.subposts.length>0;
         const isLastCat=ci===totalCats-1;
+        const isChecked=selectedTransferCats.includes(c.id);
+        const disableCheck=maxChecked && !isChecked;
         vis.forEach(m=>{
           if(m&&hasSubs){
             c.monthlyProvisions[m.id]=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[m.id]),0);
           }
         });
         return `<tr>
-          <td class="cat-cell"><div class="catname">${esc(c.name)}</div></td>
+          <td class="cat-cell">
+            <div class="catname-wrap">
+              <input type="checkbox" class="cat-check" data-cat-check="${esc(c.id)}" ${isChecked?'checked':''} ${disableCheck?'disabled':''} title="Cocher jusqu'à 2 postes pour un transfert">
+              <div class="catname"><span class="cat-code">${catCode(ci)}</span> - ${esc(c.name)}</div>
+            </div>
+          </td>
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
             const curCls=isCur?'is-actual-current':'';
@@ -499,7 +520,7 @@ function suiviBudget(){
           </td>
         </tr>
         <tr class="hide histrow" data-histrow="${esc(c.id)}">
-          <td class="cat-cell"><span class="muted" style="font-size:11px">Historique des mouvements</span></td>
+          <td class="cat-cell"><span class="muted" style="font-size:11px;padding-left:22px">Historique des mouvements</span></td>
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
             if(!m) return `<td colspan="3" class="month-start month-col-${i} muted">—</td>`;
@@ -511,10 +532,9 @@ function suiviBudget(){
                     const badgeCls=mv.cumulValue>0.004?'pos':mv.cumulValue<-0.004?'neg':'';
                     return `<div class="hist-item">
                       <span class="hist-left"><span>${esc(mv.date)}</span> <span class="pill">Histo</span></span>
-                      <span class="hist-right">
-                        <span class="histo-cumul-badge ${badgeCls}" title="Cumulé">Cumulé : ${fmt(mv.cumulValue)}</span>
-                        <span>${fmt(mv.amount)}</span>
-                      </span>
+                      <span class="hist-mid"><span class="histo-cumul-badge ${badgeCls}" title="Cumulé">Cumulé : ${fmt(mv.cumulValue)}</span></span>
+                      <span class="hist-amt-histo">Dépenses : ${fmt(mv.amount)}</span>
+                      <span class="hist-act"></span>
                     </div>`;
                   }
                   if(mv.kind==='transfer'){
@@ -523,20 +543,16 @@ function suiviBudget(){
                         <span class="pill ${mv.isOut?'transfer-out':'transfer-in'}">Transfert</span>
                         <span>${esc(mv.date)}</span>
                       </span>
-                      <span class="hist-right">
-                        ${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}
-                        <span class="${mv.isOut?'negative':'positive'}">${mv.isOut?'−':'+'}${fmt(Math.abs(mv.amount))}</span>
-                        <button class="danger" style="padding:1px 5px;font-size:10px" data-delete-transfer="${esc(mv.id)}" title="Supprimer le transfert">×</button>
-                      </span>
+                      <span class="hist-mid">${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}</span>
+                      <span class="hist-amt ${mv.isOut?'negative':'positive'}">${mv.isOut?'−':'+'}${fmt(Math.abs(mv.amount))}</span>
+                      <span class="hist-act"><button class="danger" style="padding:1px 5px;font-size:10px" data-delete-transfer="${esc(mv.id)}" title="Supprimer le transfert">×</button></span>
                     </div>`;
                   }
                   return `<div class="hist-item">
-                    <span class="hist-left"><span>${esc(mv.date)}</span></span>
-                    <span class="hist-right">
-                      ${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}
-                      <span class="${mv.amount<0?'positive':''}">${fmt(mv.amount)}</span>
-                      <button class="danger" style="padding:1px 5px;font-size:10px" data-delete-tx="${esc(mv.id)}" title="Supprimer">×</button>
-                    </span>
+                    <span class="hist-left"><span class="pill expense-pill">Dépense</span></span>
+                    <span class="hist-mid">${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}</span>
+                    <span class="hist-amt ${mv.amount<0?'positive':''}">${fmt(mv.amount)}</span>
+                    <span class="hist-act"><button class="danger" style="padding:1px 5px;font-size:10px" data-delete-tx="${esc(mv.id)}" title="Supprimer">×</button></span>
                   </div>`;
                 }).join(''):`<div class="hist-empty">Aucun mouvement</div>`}
               </div>
@@ -547,7 +563,7 @@ function suiviBudget(){
         ${(c.subposts||[]).map((p,si)=>{
           const isVeryLast=isLastCat&&si===c.subposts.length-1;
           return `<tr class="hide subrow" data-subrow="${esc(c.id)}">
-            <td style="padding-left:22px">↳ ${esc(p.name)}</td>
+            <td style="padding-left:38px"><span class="cat-code">${subCode(ci,si)}</span> ${esc(p.name)}</td>
             ${vis.map((m,mi)=>{
               const isCur=m&&m.id===currentMonthId;
               const curCls=isCur?'is-actual-current':'';
@@ -568,10 +584,10 @@ function suiviBudget(){
 }
 
 function manageCategories(){
-  return `${shell('Gérer les catégories',`<button class="primary" id="addCategoryManage">Ajouter une catégorie</button>`,false)}
+  return `${shell(`<button class="primary" id="addCategoryManage">Ajouter une catégorie</button>`,false)}
   <div class="table-wrap"><table class="compact-table"><thead><tr><th>Nom de la catégorie</th><th class="num">Actions</th></tr></thead><tbody>
-  ${data.categories.length?data.categories.map(c=>`<tr>
-    <td class="catname">${esc(c.name)}</td>
+  ${data.categories.length?data.categories.map((c,ci)=>`<tr>
+    <td class="catname"><span class="cat-code">${catCode(ci)}</span> - ${esc(c.name)}</td>
     <td><div class="row-actions">
       <button class="soft" data-rename-category="${esc(c.id)}" title="Modifier la catégorie" aria-label="Modifier la catégorie">✎</button>
       <button class="danger" data-remove-category="${esc(c.id)}" title="Supprimer la catégorie" aria-label="Supprimer la catégorie">🗑</button>
@@ -582,7 +598,7 @@ function manageCategories(){
 
 function settings(){
   let s=salaryFor(selectedMonth);
-  return `${shell('Paramètres')}
+  return `${shell('',true)}
   <div class="grid">
     <div class="card metric pastel-blue"><div class="label">Net à payer (historique)</div><div class="value">${fmt(s.netAPayer)}</div><div class="sub">Valeur importée du classeur</div></div>
     <div class="card metric pastel-green"><div class="label">Salaire brut</div><div class="value">${fmt(s.salaireBrut)}</div><div class="sub">Hors 13e mois</div></div>
@@ -673,6 +689,26 @@ function wire(){
     const ms=months(),idx=ms.findIndex(m=>m.id===selectedMonth);
     if(idx>=0&&idx<ms.length-1){selectedMonth=ms[idx+1].id;render()}
   });
+
+  // Cases à cocher des postes (max 2 cochés pour le transfert)
+  document.querySelectorAll('[data-cat-check]').forEach(cb=>cb.addEventListener('change',()=>{
+    const id=cb.dataset.catCheck;
+    if(cb.checked){
+      if(selectedTransferCats.length>=2){
+        cb.checked=false;
+        return;
+      }
+      if(!selectedTransferCats.includes(id)) selectedTransferCats.push(id);
+    }else{
+      selectedTransferCats=selectedTransferCats.filter(x=>x!==id);
+    }
+    const max=selectedTransferCats.length>=2;
+    document.querySelectorAll('[data-cat-check]').forEach(el=>{
+      el.disabled=max && !selectedTransferCats.includes(el.dataset.catCheck);
+    });
+    const trBtn=$('#addTransfer');
+    if(trBtn) trBtn.textContent=`⇄ Transfert${selectedTransferCats.length?` (${selectedTransferCats.length}/2)`:''}`;
+  }));
 
   document.querySelectorAll('[data-delete-month]').forEach(b=>b.addEventListener('click',()=>deletePeriod(b.dataset.deleteMonth)));
 
@@ -997,9 +1033,9 @@ function rebuildExpense(cid,mid){
   c.monthlyExpenses[mid]=data.transactions.filter(t=>t.categoryId===cid&&t.month===mid).reduce((a,t)=>a+num(t.amount),0);
 }
 
-/* Transfert en popup avec sélection de la période */
+/* Transfert en popup avec pré-remplissage depuis les 2 postes cochés et choix de la période */
 function addTransfer(){
-  let opts=data.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  let opts=data.categories.map((c,ci)=>`<option value="${c.id}">${catCode(ci)} - ${esc(c.name)}</option>`).join('');
   openModal(
     'Transfert entre catégories',
     `<div class="formgrid">
@@ -1012,7 +1048,19 @@ function addTransfer(){
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmTransfer">Valider le transfert</button>`,
     ()=>{
-      if(data.categories.length>1) $('#toCat').selectedIndex=1;
+      if(selectedTransferCats.length===2){
+        $('#fromCat').value=selectedTransferCats[0];
+        $('#toCat').value=selectedTransferCats[1];
+      }else if(selectedTransferCats.length===1){
+        $('#fromCat').value=selectedTransferCats[0];
+        if(data.categories.length>1){
+          const other=data.categories.find(c=>c.id!==selectedTransferCats[0]);
+          if(other) $('#toCat').value=other.id;
+        }
+      }else if(data.categories.length>1){
+        $('#toCat').selectedIndex=1;
+      }
+      $('#transferAmount').focus();
       $('#cancelModalBtn').onclick=closeModal;
       $('#confirmTransfer').onclick=()=>{
         let mid=$('#transferPeriod').value;
@@ -1020,6 +1068,7 @@ function addTransfer(){
         if(!mid||from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez une période, deux catégories différentes et un montant positif.');return}
         (data.transfers=data.transfers||[]).push({id:crypto.randomUUID?.()||String(Date.now()),month:mid,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});
         recalcFrom(mid);
+        selectedTransferCats=[];
         closeModal();
         save();
         render();
@@ -1068,7 +1117,7 @@ $('#exportBtn').onclick=()=>{
   let d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'@'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');
   download(data,stamp+'_budget.json','application/json');
 };
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+document.querySelectorAll('.nav-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 try{
   let cached=localStorage.getItem(KEY);
   if(cached){
