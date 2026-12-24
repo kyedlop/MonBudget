@@ -340,7 +340,16 @@ tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align
 .formgrid input,.formgrid select,.formgrid textarea{width:100%}
 .status{font-size:11px;color:var(--muted);margin:0 0 8px;padding-left:4px}
 
-.catname-wrap{display:flex;align-items:center;gap:6px}
+.status-inline{
+  font-size:11.5px;color:var(--muted);flex:1;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;
+}
+.catname-wrap{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+.catname-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.cat-inline-actions{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.cat-inline-actions button{padding:2px 6px;min-width:24px;line-height:1.1;border-radius:7px;font-size:12px}
+.catname{cursor:pointer}
+td.cumul-dbl{cursor:pointer}
 .cat-check{width:15px;height:15px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;margin:0}
 .cat-check:disabled{cursor:not-allowed;opacity:.4}
 .note-btn{
@@ -455,13 +464,13 @@ tr.histrow td{background:#f2f6fd;font-size:11.5px;padding:4px 5px;vertical-align
     <button data-tab="manage-categories">Catégorie</button>
     <button data-tab="settings">Paramètres</button>
   </div>
+  <div class="status-inline" id="status">Aucun fichier importé. Importez votre sauvegarde JSON pour commencer.</div>
   <div class="nav-actions">
     <button class="pastel-teal-btn" id="importBtn">Importer Sauvegarde</button>
     <button class="primary" id="exportBtn">Sauvegarder</button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
 </nav>
-<div class="status" id="status">Aucun fichier importé. Importez votre sauvegarde JSON pour commencer.</div>
 <main id="app"><div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div></main>
 </div>
 <div id="flyoverRoot"></div>
@@ -480,6 +489,11 @@ let hiddenExpenseCatIds=new Set();
 let activeVariantName=null;
 let showKpiRow=true;
 
+function nowDateTimeLocal(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const num=n=>Number(n)||0;
@@ -833,9 +847,15 @@ function suiviBudget(){
         return `<tr class="${isEvenCode?'cat-even-bg':''}">
           <td class="cat-cell">
             <div class="catname-wrap">
-              <input type="checkbox" class="cat-check" data-cat-check="${esc(c.id)}" ${isChecked?'checked':''} ${disableCheck?'disabled':''} title="Cocher 2 postes pour un transfert">
-              <button type="button" class="note-btn ${hasNote?'has-note':''}" data-edit-note="${esc(c.id)}" title="${hasNote?esc(c.note):'Ajouter une note'}" aria-label="Note du poste">📝</button>
-              <div class="catname"><span class="cat-code">${esc(catCode(c,ci))}</span> - ${esc(c.name)}</div>
+              <div class="catname-left">
+                <input type="checkbox" class="cat-check" data-cat-check="${esc(c.id)}" ${isChecked?'checked':''} ${disableCheck?'disabled':''} title="Cocher 2 postes pour un transfert">
+                <button type="button" class="note-btn ${hasNote?'has-note':''}" data-edit-note="${esc(c.id)}" title="${hasNote?esc(c.note):'Ajouter une note'}" aria-label="Note du poste">📝</button>
+                <div class="catname" data-dbl-rename-cat="${esc(c.id)}" title="Double-cliquez pour modifier la catégorie"><span class="cat-code">${esc(catCode(c,ci))}</span> - ${esc(c.name)}</div>
+              </div>
+              <div class="cat-inline-actions">
+                ${hasSubs?`<button class="soft" data-details="${esc(c.id)}" title="Afficher les sous-postes" aria-label="Afficher les sous-postes">${isExpanded?'▴':'▾'}</button>`:''}
+                <button class="pastel-peach-btn" data-add-expense="${esc(c.id)}" title="Ajouter une dépense" aria-label="Ajouter une dépense">€</button>
+              </div>
             </div>
           </td>
           ${vis.map((m,i)=>{
@@ -849,16 +869,13 @@ function suiviBudget(){
             return `
               <td class="num month-start month-col-${i} ${isCur?('cur-left '+(exp>prv+0.004?'cur-expense-over':'cur-expense')):curCls} ${botCls}">${fmt(exp)}</td>
               <td class="num readonly-provision month-col-${i} ${isCur?'cur-provision':curCls} ${botCls}">${fmt(prv)}</td>
-              <td class="num month-col-${i} ${cumulClass(cum)} ${isCur?'cur-cumul cur-right':curCls} ${botCls}">${fmt(cum)}</td>
+              <td class="num cumul-dbl month-col-${i} ${cumulClass(cum)} ${isCur?'cur-cumul cur-right':curCls} ${botCls}" data-dbl-cumul="${esc(c.id)}" data-dbl-month="${esc(m.id)}" title="Double-cliquez pour ajouter un montant au cumulé">${fmt(cum)}</td>
             `;
           }).join('')}
           <td style="border-left:2px solid #dfe6f3">
             <div class="row-actions">
-              ${hasSubs?`<button class="soft" data-details="${esc(c.id)}" title="Afficher les sous-postes" aria-label="Afficher les sous-postes">${isExpanded?'▴':'▾'}</button>`:''}
               <button class="pastel-lav-btn" data-history="${esc(c.id)}" title="Historique des mouvements" aria-label="Historique des mouvements">🕒</button>
               <button class="pastel-teal-btn" data-add-subpost="${esc(c.id)}" title="Ajouter un sous-poste" aria-label="Ajouter un sous-poste">↳</button>
-              <button class="soft" data-edit-cumul="${esc(c.id)}" title="Modifier le montant cumulé" aria-label="Modifier le montant cumulé">✎</button>
-              <button class="pastel-peach-btn" data-add-expense="${esc(c.id)}" title="Ajouter une dépense" aria-label="Ajouter une dépense">€</button>
             </div>
           </td>
         </tr>
@@ -1367,7 +1384,8 @@ function wire(){
     render();
   }));
 
-  document.querySelectorAll('[data-edit-cumul]').forEach(b=>b.addEventListener('click',()=>editCumul(b.dataset.editCumul)));
+  document.querySelectorAll('[data-dbl-cumul]').forEach(td=>td.addEventListener('dblclick',()=>adjustCumul(td.dataset.dblCumul,td.dataset.dblMonth)));
+  document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
   document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
   document.querySelectorAll('[data-remove-category]').forEach(b=>b.addEventListener('click',()=>{
@@ -1405,6 +1423,54 @@ function syncCategoryProvision(c,mid){
     c.monthlyProvisions=c.monthlyProvisions||{};
     c.monthlyProvisions[mid]=c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[mid]),0);
   }
+}
+
+function adjustCumul(id,monthId){
+  let c=cat(id);if(!c)return;
+  let targetId=monthId||selectedMonth;
+  openModal(
+    `Ajuster le cumulé · ${c.name}`,
+    `<div class="formgrid">
+      <label>Période
+        <select id="adjCumulPeriod">${monthOptions(targetId)}</select>
+      </label>
+      <label>Montant à ajouter (€) — + ou −
+        <input id="adjCumulAmount" type="number" step="0.01" placeholder="Ex. 50 ou -20">
+      </label>
+      <label>Répéter sur périodes futures
+        <input id="adjCumulRepeat" type="number" min="0" step="1" value="0">
+      </label>
+      <label>Date et heure
+        <input id="adjCumulDateTime" type="datetime-local" value="${nowDateTimeLocal()}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveAdjCumulBtn">Ajouter</button>`,
+    ()=>{
+      $('#adjCumulAmount').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveAdjCumulBtn').onclick=()=>{
+        let mid=$('#adjCumulPeriod').value;
+        let delta=Number(String($('#adjCumulAmount').value).replace(',','.'));
+        let repeat=Math.max(0,parseInt($('#adjCumulRepeat').value,10)||0);
+        let dt=$('#adjCumulDateTime').value||nowDateTimeLocal();
+        if(!mid||!Number.isFinite(delta)||delta===0){alert('Indiquez une période et un montant non nul (positif ou négatif).');return}
+        let startIdx=months().findIndex(m=>m.id===mid);
+        if(startIdx<0){alert('Période introuvable.');return}
+        let iso=new Date(dt).toISOString();
+        let count=Math.min(repeat+1, months().length-startIdx);
+        for(let i=0;i<count;i++){
+          let m=months()[startIdx+i];
+          let txAmount=-delta;
+          data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()+i),categoryId:id,month:m.id,date:dt.replace('T',' '),type:'ajustement-cumul',label:'Ajustement cumulé',amount:txAmount,source:'Ajustement',importedAggregate:false,createdAt:iso});
+          c.monthlyExpenses[m.id]=num(c.monthlyExpenses[m.id])+txAmount;
+        }
+        recalcFrom(mid);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
 }
 
 function editCumul(id){
@@ -1575,6 +1641,9 @@ function addCategoryExpense(categoryId){
       <label>Montant (€) — négatif autorisé
         <input id="catExpenseAmount" type="number" step="0.01" placeholder="0,00">
       </label>
+      <label style="grid-column:1 / -1">Date et heure
+        <input id="catExpenseDateTime" type="datetime-local" value="${nowDateTimeLocal()}">
+      </label>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmCategoryExpense">Enregistrer</button>`,
     ()=>{
@@ -1583,9 +1652,11 @@ function addCategoryExpense(categoryId){
       $('#confirmCategoryExpense').onclick=()=>{
         let mid=$('#catExpensePeriod').value;
         let amount=Number(String($('#catExpenseAmount').value).replace(',','.'));
+        let dt=$('#catExpenseDateTime').value||nowDateTimeLocal();
+        let iso=new Date(dt).toISOString();
         if(!mid||!Number.isFinite(amount)||amount===0){alert('Indiquez une période et un montant non nul (positif ou négatif).');return}
         if(!months().some(m=>m.id===mid)){alert('La période doit être présente dans le budget. Ajoutez ce mois si nécessaire.');return}
-        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date:monthLabel(mid),type:'depense',label:'',amount,source:'Saisie',importedAggregate:false,createdAt:new Date().toISOString()});
+        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId,month:mid,date:dt.replace('T',' '),type:'depense',label:'',amount,source:'Saisie',importedAggregate:false,createdAt:iso});
         c.monthlyExpenses[mid]=num(c.monthlyExpenses[mid])+amount;
         recalcFrom(mid);
         closeModal();
@@ -1667,7 +1738,9 @@ function addTransfer(){
         <button type="button" class="swap-btn" id="swapTransferBtn" title="Inverser départ et arrivée" aria-label="Inverser départ et arrivée">⇄</button>
         <label>Catégorie d’arrivée<select id="toCat">${opts}</select></label>
       </div>
-      <label style="grid-column:1 / -1">Montant (€)<input id="transferAmount" type="number" min="0.01" step="0.01" placeholder="0,00"></label>
+      <label>Montant (€)<input id="transferAmount" type="number" min="0.01" step="0.01" placeholder="0,00"></label>
+      <label>Répéter sur périodes futures<input id="transferRepeat" type="number" min="0" step="1" value="0"></label>
+      <label style="grid-column:1 / -1">Date et heure<input id="transferDateTime" type="datetime-local" value="${nowDateTimeLocal()}"></label>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmTransfer">Valider le transfert</button>`,
     ()=>{
@@ -1693,8 +1766,18 @@ function addTransfer(){
       $('#confirmTransfer').onclick=()=>{
         let mid=$('#transferPeriod').value;
         let from=$('#fromCat').value,to=$('#toCat').value,amount=Number(String($('#transferAmount').value).replace(',','.'));
+        let repeat=Math.max(0,parseInt($('#transferRepeat').value,10)||0);
+        let dt=$('#transferDateTime').value||nowDateTimeLocal();
+        let iso=new Date(dt).toISOString();
         if(!mid||from===to||!Number.isFinite(amount)||amount<=0){alert('Choisissez une période, deux catégories différentes et un montant positif.');return}
-        (data.transfers=data.transfers||[]).push({id:crypto.randomUUID?.()||String(Date.now()),month:mid,fromCategoryId:from,toCategoryId:to,amount,createdAt:new Date().toISOString()});
+        let startIdx=months().findIndex(m=>m.id===mid);
+        if(startIdx<0){alert('Période introuvable.');return}
+        let count=Math.min(repeat+1, months().length-startIdx);
+        data.transfers=data.transfers||[];
+        for(let i=0;i<count;i++){
+          let m=months()[startIdx+i];
+          data.transfers.push({id:crypto.randomUUID?.()||String(Date.now()+i),month:m.id,fromCategoryId:from,toCategoryId:to,amount,date:dt.replace('T',' '),createdAt:iso});
+        }
         recalcFrom(mid);
         selectedTransferCats=[];
         closeModal();
