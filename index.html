@@ -764,8 +764,11 @@ function extraIncomeTotal(monthId){
 }
 function netSalary(id){return num(salaryFor(id).netAPayer)}
 function monthOptions(selId){
-  const target=selId||selectedMonth;
-  return months().map(m=>`<option value="${m.id}" ${m.id===target?'selected':''}>${esc(m.label)}</option>`).join('');
+  const allMs=months();
+  const filtered=allMs.filter(m=>m.id>=currentMonthId);
+  const list=filtered.length?filtered:allMs;
+  const target=(selId&&list.some(m=>m.id===selId))?selId:(list.some(m=>m.id===selectedMonth)?selectedMonth:list[0]?.id);
+  return list.map(m=>`<option value="${m.id}" ${m.id===target?'selected':''}>${esc(m.label)}</option>`).join('');
 }
 function shell(extra='',showMonth=true){
   if(!extra && !showMonth) return '';
@@ -864,7 +867,8 @@ function getMovementsFor(categoryId,monthId){
   const prior=ix<=0?num(c.initialCumulum):num(c.monthlyCumulums[months()[ix-1].id]);
   const prov=num(c.monthlyProvisions[monthId]);
   const histoExpenseSum=histoTxs.reduce((a,t)=>a+num(t.amount),0);
-  const baseCumulAfterHisto=prior+prov-histoExpenseSum;
+  const adjVal=num(c.monthlyCumulAdjustments?.[monthId]);
+  const baseCumulAfterHisto=prior+prov-histoExpenseSum+adjVal;
 
   const events=[
     ...userTxs.map(t=>({
@@ -1305,7 +1309,8 @@ function recalcFrom(start){
       let expense=num(c.monthlyExpenses[id]);
       let prov=num(c.monthlyProvisions[id]);
       let transfer=(data.transfers||[]).filter(t=>t.month===id).reduce((a,t)=>a+(t.toCategoryId===c.id?num(t.amount):t.fromCategoryId===c.id?-num(t.amount):0),0);
-      c.monthlyCumulums[id]=Math.round((prior+prov-expense+transfer)*100)/100;
+      let adj=num(c.monthlyCumulAdjustments?.[id]);
+      c.monthlyCumulums[id]=Math.round((prior+prov-expense+transfer+adj)*100)/100;
     }
   }
 }
@@ -1329,6 +1334,7 @@ function deletePeriod(monthId){
     if(c.monthlyExpenses) delete c.monthlyExpenses[monthId];
     if(c.monthlyProvisions) delete c.monthlyProvisions[monthId];
     if(c.monthlyCumulums) delete c.monthlyCumulums[monthId];
+    if(c.monthlyCumulAdjustments) delete c.monthlyCumulAdjustments[monthId];
     for(const p of (c.subposts||[])){
       if(p.monthlyValues) delete p.monthlyValues[monthId];
     }
@@ -1847,11 +1853,10 @@ function adjustCumul(id,monthId){
         if(startIdx<0){alert('Période introuvable.');return}
         let iso=new Date(dt).toISOString();
         let count=Math.min(repeat+1, months().length-startIdx);
+        c.monthlyCumulAdjustments=c.monthlyCumulAdjustments||{};
         for(let i=0;i<count;i++){
           let m=months()[startIdx+i];
-          let txAmount=-delta;
-          data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()+i),categoryId:id,month:m.id,date:dt.replace('T',' '),type:'ajustement-cumul',label:'Ajustement cumulé',amount:txAmount,source:'Ajustement',importedAggregate:false,createdAt:iso});
-          c.monthlyExpenses[m.id]=num(c.monthlyExpenses[m.id])+txAmount;
+          c.monthlyCumulAdjustments[m.id]=Math.round((num(c.monthlyCumulAdjustments[m.id])+delta)*100)/100;
         }
         recalcFrom(mid);
         closeModal();
