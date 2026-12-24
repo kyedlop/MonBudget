@@ -639,7 +639,6 @@ td.cumul-dbl{cursor:pointer}
 <nav class="nav-bar" aria-label="Navigation">
   <div class="nav-tabs">
     <button class="active" data-tab="budget">Suivi</button>
-    <button data-tab="forecast">Vue étendue</button>
     <button data-tab="quick">Accès Rapide</button>
     <button data-tab="manage-categories">Catégorie</button>
     <button data-tab="settings">Paramètres</button>
@@ -833,7 +832,7 @@ function render(){
   const prevScrollLeft=prevWrap?prevWrap.scrollLeft:0;
   const prevScrollTop=prevWrap?prevWrap.scrollTop:0;
   ensureStableCodes();
-  if(!['budget','forecast','quick','manage-categories','settings'].includes(tab)) tab='budget';
+  if(!['budget','quick','manage-categories','settings'].includes(tab)) tab='budget';
   selectedTransferCats=selectedTransferCats.filter(id=>data.categories.some(c=>c.id===id)).slice(0,2);
   $('#app').innerHTML=(tab==='budget'||tab==='forecast')?suiviBudget(tab==='forecast'):tab==='quick'?quickAccess():tab==='manage-categories'?manageCategories():settings();
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -1007,8 +1006,8 @@ function suiviBudget(isForecast=false){
     </div>
   </div>
 
-  ${isForecast?`<div class="forecast-top-scroll" id="forecastTopScroll" aria-label="Défilement horizontal"><div class="forecast-top-scroll-inner" id="forecastTopScrollInner"></div></div>`:''}
-  <div class="table-wrap" id="budgetTableWrap" style="${isForecast?'overflow-x:auto;':''}">
+  <div class="forecast-top-scroll" id="forecastTopScroll" aria-label="Défilement horizontal"><div class="forecast-top-scroll-inner" id="forecastTopScrollInner"></div></div>
+  <div class="table-wrap" id="budgetTableWrap" style="overflow-x:auto;">
     <table class="budget-table ${isForecast?'forecast-table':''}" id="budgetTable" style="${isForecast?'width:max-content;min-width:100%;':''}">
       <thead>
         <tr>
@@ -1673,8 +1672,8 @@ function wire(){
     }
   });
 
-  // Synchronisation du scrollbar horizontal du haut avec le tableau (onglet Prévisionnel)
-  if(tab==='forecast'){
+  // Synchronisation du scrollbar horizontal du haut avec le tableau (onglet Suivi)
+  if(tab==='budget'){
     const topScroll=$('#forecastTopScroll');
     const topInner=$('#forecastTopScrollInner');
     const wrap=$('#budgetTableWrap');
