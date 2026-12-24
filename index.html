@@ -544,6 +544,96 @@ td.cumul-dbl{cursor:pointer}
   .nav-tabs button{padding:7px 11px;font-size:12.5px}
   .hist-item{grid-template-columns:minmax(0,1fr) auto 82px 20px;gap:4px}
 }
+
+/* Supprimer les flèches (spinners) sur les champs occurence et montant */
+.ei-num::-webkit-outer-spin-button,
+.ei-num::-webkit-inner-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+.ei-num{
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+
+/* Colonne Poste de dépense figée (sticky) lors du scroll horizontal */
+.budget-table th.cat-cell,
+.budget-table td.cat-cell{
+  position:sticky;
+  left:0;
+  z-index:4;
+  background:#fff;
+  box-shadow:2px 0 6px rgba(36,59,100,.06);
+}
+.budget-table thead th.cat-cell{
+  z-index:6;
+  background:#f7f9fe;
+}
+.budget-table tbody tr.cat-even-bg td.cat-cell{
+  background:#f4f6f9;
+}
+.budget-table tbody tr.subrow td.cat-cell{
+  background:#e8eef8;
+}
+.budget-table tbody tr.histrow td.cat-cell{
+  background:#f2f6fd;
+}
+
+/* Optimisation de la largeur des colonnes en mode Prévisionnel */
+.forecast-table th.month-group,
+.forecast-table th.top-kpi-hdr,
+.forecast-table th.extra-income-hdr,
+.forecast-table th.kpi-hdr,
+.forecast-table th.subhdr,
+.forecast-table td.num{
+  padding-left:4px;
+  padding-right:4px;
+}
+.forecast-table .ei-row{
+  grid-template-columns:minmax(78px,1fr) 28px 46px 54px 16px;
+  gap:2px;
+}
+.forecast-table .ei-footer{
+  grid-template-columns:minmax(78px,1fr) 28px 46px 54px 16px;
+  gap:2px;
+}
+.forecast-table .ei-row input{
+  padding:2px 3px;
+  font-size:10px;
+}
+.forecast-table .ei-sub,
+.forecast-table .ei-total,
+.forecast-table .ei-total-lbl{
+  font-size:10px;
+}
+.forecast-table .top-kpi-strip{
+  gap:4px;
+  font-size:10.5px;
+}
+.forecast-table .kpi-grid{
+  gap:1px 3px;
+}
+.forecast-table th.subhdr{
+  font-size:10.5px;
+}
+.forecast-table td.num{
+  font-size:12px;
+}
+
+/* Barre de défilement horizontale synchronisée (au-dessus de Provision / Cumulé) */
+.forecast-top-scroll{
+  overflow-x:auto;
+  overflow-y:hidden;
+  height:14px;
+  margin:0 0 4px;
+  background:#eef3fb;
+  border-radius:8px;
+  border:1px solid #d5dfef;
+}
+.forecast-top-scroll-inner{
+  height:1px;
+}
+
 </style></head>
 <body><div class="wrap">
 <nav class="nav-bar" aria-label="Navigation">
@@ -842,16 +932,17 @@ function suiviBudget(isForecast=false){
     <div class="toolbar-actions">
       <div class="month-nav" aria-label="Navigation des mois">
         <button type="button" class="recenter-btn" id="recenterMonthBtn" title="Revenir à la période en cours" aria-label="Revenir à la période en cours">Aujourd'hui</button>
-        <button type="button" id="prevMonthBtn" ${canPrev?'':'disabled'} title="Mois précédent" aria-label="Mois précédent">←</button>
+        ${isForecast?'':`<button type="button" id="prevMonthBtn" ${canPrev?'':'disabled'} title="Mois précédent" aria-label="Mois précédent">←</button>
         <span class="range-label">${esc(centerMonth?centerMonth.label:'')}</span>
-        <button type="button" id="nextMonthBtn" ${canNext?'':'disabled'} title="Mois suivant" aria-label="Mois suivant">→</button>
+        <button type="button" id="nextMonthBtn" ${canNext?'':'disabled'} title="Mois suivant" aria-label="Mois suivant">→</button>`}
       </div>
       <button class="pastel-teal-btn" id="addMonth" title="Ajouter le mois suivant" aria-label="Ajouter une période">+ Période</button>
     </div>
   </div>
 
-  <div class="table-wrap" style="${isForecast?'overflow-x:auto;':''}">
-    <table class="budget-table" style="${isForecast?'width:max-content;min-width:100%;':''}">
+  ${isForecast?`<div class="forecast-top-scroll" id="forecastTopScroll" aria-label="Défilement horizontal"><div class="forecast-top-scroll-inner" id="forecastTopScrollInner"></div></div>`:''}
+  <div class="table-wrap" id="budgetTableWrap" style="${isForecast?'overflow-x:auto;':''}">
+    <table class="budget-table ${isForecast?'forecast-table':''}" id="budgetTable" style="${isForecast?'width:max-content;min-width:100%;':''}">
       <thead>
         <tr>
           <th rowspan="${headerRowSpan}" class="cat-cell" style="vertical-align:top">
@@ -912,8 +1003,8 @@ function suiviBudget(isForecast=false){
               <div class="ei-list">
                 ${items.map((it,idx)=>`<div class="ei-row">
                   <input type="text" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="label" value="${esc(it.label)}" placeholder="Libellé" title="Libellé">
-                  <input type="number" class="ei-num" step="1" min="0" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="qty" value="${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?1:num(it.qty)}" ${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?'readonly':''} title="Nb occurrences">
-                  <input type="number" class="ei-num" step="0.01" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="amount" value="${num(it.amount)}" title="Montant unitaire (€)">
+                  <input type="number" class="ei-num" step="1" min="0" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="qty" value="${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?1:Math.round(num(it.qty))}" ${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?'readonly':''} title="Nb occurrences">
+                  <input type="number" class="ei-num" step="0.01" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="amount" value="${num(it.amount).toFixed(2)}" title="Montant unitaire (€)">
                   <span class="ei-sub">${fmt(num(it.qty)*num(it.amount))}</span>
                   <button type="button" class="ei-del" data-ei-del="${esc(m.id)}" data-ei-idx="${idx}" title="Supprimer la ligne">×</button>
                 </div>`).join('')}
@@ -1063,17 +1154,22 @@ function suiviBudget(isForecast=false){
         ${(c.subposts||[]).map((p,si)=>{
           const isVeryLast=isLastCat&&si===c.subposts.length-1;
           return `<tr class="${isExpanded?'':'hide'} subrow ${si===0?'subrow-first':''}" data-subrow="${esc(c.id)}">
-            <td style="padding-left:76px"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</td>
+            <td class="cat-cell" style="padding-left:52px">
+              <div class="catname-wrap">
+                <div class="catname-left"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</div>
+                <div class="cat-inline-actions">
+                  <button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${si}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button>
+                  <button class="danger" data-delete-subpost="${esc(c.id)}" data-sub-index="${si}" title="Supprimer le sous-poste" aria-label="Supprimer le sous-poste">×</button>
+                </div>
+              </div>
+            </td>
             ${vis.map((m,mi)=>{
               const isCur=m&&m.id===currentMonthId;
               const botCls=(isCur&&isVeryLast)?'cur-bottom':'';
               if(!m) return `${isForecast?'':`<td class="num muted month-start month-col-${mi}">—</td>`}<td class="num muted ${isForecast?'month-start':''} month-col-${mi}">—</td><td class="num muted month-col-${mi}">—</td>`;
               return `${isForecast?'':`<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td>`}<td class="num ${isForecast?'month-start':''} month-col-${mi} ${isCur?((isForecast?'cur-left ':'')+'cur-provision'):''} ${botCls}">${fmt(p.monthlyValues?.[m.id])}</td><td class="num muted month-col-${mi} ${isCur?'cur-right':''} ${botCls}">—</td>`;
             }).join('')}
-            <td style="border-left:2px solid #dfe6f3"><div class="sub-actions">
-              <button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${si}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button>
-              <button class="danger" data-delete-subpost="${esc(c.id)}" data-sub-index="${si}" title="Supprimer le sous-poste" aria-label="Supprimer le sous-poste">×</button>
-            </div></td>
+            <td style="border-left:2px solid #dfe6f3"></td>
           </tr>`;
         }).join('')}`;
       }).join(''):`<tr><td colspan="11" class="empty">Aucun poste affiché avec les filtres actifs.</td></tr>`}
@@ -1421,7 +1517,43 @@ function wire(){
     if(!ms.length) return;
     selectedMonth=ms.some(m=>m.id===currentMonthId)?currentMonthId:ms[ms.length-1].id;
     render();
+    if(tab==='forecast'){
+      setTimeout(()=>{
+        const wrap=$('#budgetTableWrap');
+        const curTh=wrap?.querySelector('th.month-group.is-actual-current');
+        if(wrap && curTh){
+          const stickyW=wrap.querySelector('th.cat-cell')?.offsetWidth||220;
+          wrap.scrollTo({left:Math.max(0,curTh.offsetLeft-stickyW-8),behavior:'smooth'});
+        }
+      },30);
+    }
   });
+
+  // Synchronisation du scrollbar horizontal du haut avec le tableau (onglet Prévisionnel)
+  if(tab==='forecast'){
+    const topScroll=$('#forecastTopScroll');
+    const topInner=$('#forecastTopScrollInner');
+    const wrap=$('#budgetTableWrap');
+    const tbl=$('#budgetTable');
+    if(topScroll && topInner && wrap && tbl){
+      const syncWidth=()=>{ topInner.style.width=tbl.scrollWidth+'px'; };
+      syncWidth();
+      let syncingTop=false, syncingWrap=false;
+      topScroll.addEventListener('scroll',()=>{
+        if(syncingWrap) return;
+        syncingTop=true;
+        wrap.scrollLeft=topScroll.scrollLeft;
+        syncingTop=false;
+      });
+      wrap.addEventListener('scroll',()=>{
+        if(syncingTop) return;
+        syncingWrap=true;
+        topScroll.scrollLeft=wrap.scrollLeft;
+        syncingWrap=false;
+      });
+      window.addEventListener('resize',syncWidth,{passive:true});
+    }
+  }
   $('#prevMonthBtn')?.addEventListener('click',()=>{
     const ms=months(),idx=ms.findIndex(m=>m.id===selectedMonth);
     if(idx>0){selectedMonth=ms[idx-1].id;render()}
@@ -1559,7 +1691,8 @@ function wire(){
     const list=ensureExtraIncomes(mid);
     if(!list[idx]) return;
     if(field==='label') list[idx].label=inp.value;
-    else list[idx][field]=Number(String(inp.value).replace(',','.'))||0;
+    else if(field==='qty') list[idx].qty=Math.round(Number(String(inp.value).replace(',','.'))||0);
+    else list[idx].amount=Math.round((Number(String(inp.value).replace(',','.'))||0)*100)/100;
     save();
     render();
   }));
