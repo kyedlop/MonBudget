@@ -855,6 +855,26 @@ function cumulClass(val){
   return '';
 }
 
+function formatMoveDateTime(rawDate, createdAt){
+  if(rawDate && /\d{4}-\d{2}-\d{2}/.test(String(rawDate))){
+    const s=String(rawDate).trim().replace('T',' ');
+    const [dPart,tPart]=s.split(' ');
+    const [y,m,d]=dPart.split('-');
+    if(y&&m&&d){
+      const time=tPart?tPart.slice(0,5):'';
+      return time?`${d}/${m}/${y} ${time}`:`${d}/${m}/${y}`;
+    }
+  }
+  if(createdAt){
+    const dt=new Date(createdAt);
+    if(!isNaN(dt.getTime())){
+      const pad=n=>String(n).padStart(2,'0');
+      return `${pad(dt.getDate())}/${pad(dt.getMonth()+1)}/${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    }
+  }
+  return '';
+}
+
 function getMovementsFor(categoryId,monthId){
   const c=cat(categoryId);
   if(!c) return [];
@@ -862,18 +882,21 @@ function getMovementsFor(categoryId,monthId){
   const histoTxs=allTxs.filter(t=>!!t.importedAggregate);
   const userTxs=allTxs.filter(t=>!t.importedAggregate);
   const trs=(data.transfers||[]).filter(t=>t.month===monthId&&(t.fromCategoryId===categoryId||t.toCategoryId===categoryId));
+  const adjs=(data.cumulAdjustmentHistory||[]).filter(a=>a.categoryId===categoryId&&a.month===monthId);
 
   const ix=months().findIndex(m=>m.id===monthId);
   const prior=ix<=0?num(c.initialCumulum):num(c.monthlyCumulums[months()[ix-1].id]);
   const prov=num(c.monthlyProvisions[monthId]);
   const histoExpenseSum=histoTxs.reduce((a,t)=>a+num(t.amount),0);
-  const adjVal=num(c.monthlyCumulAdjustments?.[monthId]);
-  const baseCumulAfterHisto=prior+prov-histoExpenseSum+adjVal;
+  const trackedAdjSum=adjs.reduce((a,x)=>a+num(x.amount),0);
+  const untrackedAdjVal=num(c.monthlyCumulAdjustments?.[monthId])-trackedAdjSum;
+  const baseCumulAfterHisto=prior+prov-histoExpenseSum+untrackedAdjVal;
 
   const events=[
     ...userTxs.map(t=>({
       kind:'tx',
       id:t.id,
+      dateTime:formatMoveDateTime(t.date,t.createdAt),
       amount:num(t.amount),
       deltaCumul:-num(t.amount),
       sortKey:String(t.createdAt||t.date||t.id)
@@ -886,12 +909,21 @@ function getMovementsFor(categoryId,monthId){
         kind:'transfer',
         id:t.id,
         date:isOut?`→ ${otherCat?.name||'?'}`:`← ${otherCat?.name||'?'}`,
+        dateTime:formatMoveDateTime(t.date,t.createdAt),
         isOut,
         amount:signed,
         deltaCumul:signed,
-        sortKey:String(t.createdAt||t.id)
+        sortKey:String(t.createdAt||t.date||t.id)
       };
-    })
+    }),
+    ...adjs.map(a=>({
+      kind:'cumul-adj',
+      id:a.id,
+      dateTime:formatMoveDateTime(a.date,a.createdAt),
+      amount:num(a.amount),
+      deltaCumul:num(a.amount),
+      sortKey:String(a.createdAt||a.date||a.id)
+    }))
   ].sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
 
   let running=baseCumulAfterHisto;
@@ -1158,10 +1190,23 @@ function suiviBudget(isForecast=false){
                   if(mv.kind==='histo'){
                     const badgeCls=mv.cumulValue>0.004?'pos':mv.cumulValue<-0.004?'neg':'';
                     return `<div class="hist-item">
-                      <span class="hist-left"><span>${esc(mv.date)}</span> <span class="pill">Histo</span></span>
+                      <span class="hist-left"><span class="pill">Histo</span></span>
                       <span class="hist-mid"><span class="histo-cumul-badge ${badgeCls}" title="Cumulé">Cumulé : ${fmt(mv.cumulValue)}</span></span>
                       <span class="hist-amt-histo">Dépenses : ${fmt(mv.amount)}</span>
                       <span class="hist-act"></span>
+                    </div>`;
+                  }
+                  const dtBadge=mv.dateTime?`<span class="muted" style="font-size:10px;white-space:nowrap">${esc(mv.dateTime)}</span>`:'';
+                  if(mv.kind==='cumul-adj'){
+                    const isPos=mv.amount>=0;
+                    return `<div class="hist-item">
+                      <span class="hist-left">
+                        <span class="pill" style="background:var(--blue);color:var(--blue-ink)">Cumulé</span>
+                        ${dtBadge}
+                      </span>
+                      <span class="hist-mid">${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}</span>
+                      <span class="hist-amt ${isPos?'positive':'negative'}">${isPos?'+':'−'}${fmt(Math.abs(mv.amount))}</span>
+                      <span class="hist-act"><button class="danger" style="padding:1px 5px;font-size:10px" data-delete-cumul-adj="${esc(mv.id)}" title="Supprimer l'ajustement">×</button></span>
                     </div>`;
                   }
                   if(mv.kind==='transfer'){
@@ -1169,6 +1214,7 @@ function suiviBudget(isForecast=false){
                       <span class="hist-left">
                         <span class="pill ${mv.isOut?'transfer-out':'transfer-in'}">Transfert</span>
                         <span>${esc(mv.date)}</span>
+                        ${dtBadge}
                       </span>
                       <span class="hist-mid">${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}</span>
                       <span class="hist-amt ${mv.isOut?'negative':'positive'}">${mv.isOut?'−':'+'}${fmt(Math.abs(mv.amount))}</span>
@@ -1176,7 +1222,7 @@ function suiviBudget(isForecast=false){
                     </div>`;
                   }
                   return `<div class="hist-item">
-                    <span class="hist-left"><span class="pill expense-pill">Dépense</span></span>
+                    <span class="hist-left"><span class="pill expense-pill">Dépense</span>${dtBadge}</span>
                     <span class="hist-mid">${formatCumulTrace(mv.cumulBefore,mv.cumulAfter)}</span>
                     <span class="hist-amt ${mv.amount<0?'positive':''}">${fmt(mv.amount)}</span>
                     <span class="hist-act"><button class="danger" style="padding:1px 5px;font-size:10px" data-delete-tx="${esc(mv.id)}" title="Supprimer">×</button></span>
@@ -1342,6 +1388,7 @@ function deletePeriod(monthId){
   if(data.salaryParameters?.monthly) delete data.salaryParameters.monthly[monthId];
   data.transactions=(data.transactions||[]).filter(t=>t.month!==monthId);
   data.transfers=(data.transfers||[]).filter(t=>t.month!==monthId);
+  data.cumulAdjustmentHistory=(data.cumulAdjustmentHistory||[]).filter(a=>a.month!==monthId);
 
   if(selectedMonth===monthId){
     selectedMonth=data.months[Math.min(idx,data.months.length-1)].id;
@@ -1755,6 +1802,20 @@ function wire(){
     render();
   }));
 
+  document.querySelectorAll('[data-delete-cumul-adj]').forEach(b=>b.addEventListener('click',()=>{
+    let a=(data.cumulAdjustmentHistory||[]).find(x=>x.id===b.dataset.deleteCumulAdj);
+    if(!a)return;
+    if(!confirm('Supprimer cet ajustement de cumulé ?'))return;
+    let c=cat(a.categoryId);
+    if(c&&c.monthlyCumulAdjustments){
+      c.monthlyCumulAdjustments[a.month]=Math.round((num(c.monthlyCumulAdjustments[a.month])-num(a.amount))*100)/100;
+    }
+    data.cumulAdjustmentHistory=data.cumulAdjustmentHistory.filter(x=>x.id!==a.id);
+    recalcFrom(a.month);
+    save();
+    render();
+  }));
+
   document.querySelectorAll('[data-dbl-cumul]').forEach(td=>td.addEventListener('dblclick',()=>adjustCumul(td.dataset.dblCumul,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
@@ -1765,6 +1826,7 @@ function wire(){
     data.categories=data.categories.filter(x=>x.id!==c.id);
     data.transactions=data.transactions.filter(t=>t.categoryId!==c.id);
     data.transfers=data.transfers.filter(t=>t.fromCategoryId!==c.id&&t.toCategoryId!==c.id);
+    data.cumulAdjustmentHistory=(data.cumulAdjustmentHistory||[]).filter(a=>a.categoryId!==c.id);
     data.provisionChanges=(data.provisionChanges||[]).filter(x=>x.categoryId!==c.id);
     hiddenCatIds.delete(c.id);
     hiddenExpenseCatIds.delete(c.id);
@@ -1854,9 +1916,18 @@ function adjustCumul(id,monthId){
         let iso=new Date(dt).toISOString();
         let count=Math.min(repeat+1, months().length-startIdx);
         c.monthlyCumulAdjustments=c.monthlyCumulAdjustments||{};
+        data.cumulAdjustmentHistory=Array.isArray(data.cumulAdjustmentHistory)?data.cumulAdjustmentHistory:[];
         for(let i=0;i<count;i++){
           let m=months()[startIdx+i];
           c.monthlyCumulAdjustments[m.id]=Math.round((num(c.monthlyCumulAdjustments[m.id])+delta)*100)/100;
+          data.cumulAdjustmentHistory.push({
+            id:crypto.randomUUID?.()||String(Date.now()+i),
+            categoryId:id,
+            month:m.id,
+            amount:delta,
+            date:dt.replace('T',' '),
+            createdAt:iso
+          });
         }
         recalcFrom(mid);
         closeModal();
