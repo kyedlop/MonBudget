@@ -1033,8 +1033,9 @@ function suiviBudget(isForecast=false){
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
             const canDel=m&&isOlderThan12Months(m.id)&&ms.length>1;
-            const cls=`month-group month-col-${i} ${i===0?'is-selected':'is-next'} ${isCur?'is-actual-current cur-top cur-left cur-right':''}`;
-            return `<th colspan="${colSpanMonth}" class="${cls}">
+            const isSel=m&&m.id===selectedMonth;
+            const cls=`month-group month-col-${i} ${isSel?'is-selected':'is-next'} ${isCur?'is-actual-current cur-top cur-left cur-right':''}`;
+            return `<th colspan="${colSpanMonth}" class="${cls}" data-month-id="${m?esc(m.id):''}">
               <span class="month-hdr-inner">
                 <span>${m?esc(m.label):'—'}</span>
                 <button type="button" class="toggle-kpi-btn" id="toggleKpiBtn_${i}" data-toggle-kpi title="${showKpiRow?'Masquer la ligne PAS / Mutuelle / Solde':'Afficher la ligne PAS / Mutuelle / Solde'}">${showKpiRow?'−':'+'}</button>
@@ -1272,7 +1273,11 @@ function quickAccess(){
 
 function openQuickExpenseModal(){
   const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
-  const opts=getSortedCategories(data.categories).map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name)}</option>`).join('');
+  const opts=getSortedCategories(data.categories).map((c,ci)=>{
+    const rawName=String(c.name||'');
+    const shortName=rawName.length>13?rawName.slice(0,13)+'...':rawName;
+    return `<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(shortName)}</option>`;
+  }).join('');
   openModal(
     `Nouvelle dépense · ${esc(monthLabel(curId))}`,
     `<div class="formgrid">
@@ -1699,13 +1704,34 @@ function wire(){
       window.addEventListener('resize',syncWidth,{passive:true});
     }
   }
+  const scrollToMonth=(targetId)=>{
+    setTimeout(()=>{
+      const wrap=$('#budgetTableWrap');
+      const topScroll=$('#forecastTopScroll');
+      const th=wrap?.querySelector(`th.month-group[data-month-id="${CSS.escape(targetId)}"]`);
+      if(wrap && th){
+        const stickyW=wrap.querySelector('th.cat-cell')?.offsetWidth||220;
+        const targetLeft=Math.max(0,th.offsetLeft-stickyW);
+        wrap.scrollLeft=targetLeft;
+        if(topScroll) topScroll.scrollLeft=targetLeft;
+      }
+    },30);
+  };
   $('#prevMonthBtn')?.addEventListener('click',()=>{
     const ms=months(),idx=ms.findIndex(m=>m.id===selectedMonth);
-    if(idx>0){selectedMonth=ms[idx-1].id;render()}
+    if(idx>0){
+      selectedMonth=ms[idx-1].id;
+      render();
+      scrollToMonth(selectedMonth);
+    }
   });
   $('#nextMonthBtn')?.addEventListener('click',()=>{
     const ms=months(),idx=ms.findIndex(m=>m.id===selectedMonth);
-    if(idx>=0&&idx<ms.length-1){selectedMonth=ms[idx+1].id;render()}
+    if(idx>=0&&idx<ms.length-1){
+      selectedMonth=ms[idx+1].id;
+      render();
+      scrollToMonth(selectedMonth);
+    }
   });
 
   // Variantes
