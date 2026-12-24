@@ -272,6 +272,78 @@ th.top-kpi-hdr.is-actual-current{
 .kpi-grid .k-val.pos{color:var(--green-ink)}
 .kpi-grid .k-val.neg{color:var(--red-ink)}
 
+/* Lignes d'entrées d'argent supplémentaires (entre Dispo/Planifié et PAS/Mutuelle/Solde) */
+th.extra-income-hdr{
+  background:#f8faff;
+  padding:4px 6px;
+  font-size:11px;
+  font-weight:400;
+  color:#334155;
+  border-left:2px solid #dfe6f3;
+  vertical-align:top;
+}
+th.extra-income-hdr.is-actual-current{
+  background:#eef2ff!important;
+  color:var(--dark-frame)!important;
+}
+.ei-list{display:grid;gap:3px}
+.ei-row{
+  display:grid;
+  grid-template-columns:minmax(60px,1fr) 42px 54px 60px 18px;
+  gap:3px;
+  align-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.ei-row input{
+  padding:2px 4px;
+  font-size:10.5px;
+  border-radius:5px;
+  border:1px solid #d5dfef;
+  background:#fff;
+  color:#1e293b;
+  width:100%;
+  min-width:0;
+}
+.ei-row input.ei-num{text-align:right}
+.ei-sub{
+  text-align:right;
+  font-weight:600;
+  font-size:10.5px;
+  color:var(--green-ink);
+  white-space:nowrap;
+}
+.ei-del{
+  padding:0!important;
+  min-width:16px!important;
+  height:16px!important;
+  font-size:10px!important;
+  line-height:1!important;
+  border-radius:4px!important;
+  background:var(--red)!important;
+  color:var(--red-ink)!important;
+}
+.ei-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-top:4px;
+  gap:4px;
+}
+.ei-add-btn{
+  padding:2px 7px!important;
+  font-size:10.5px!important;
+  border-radius:6px!important;
+  background:var(--green)!important;
+  color:var(--green-ink)!important;
+  font-weight:700!important;
+}
+.ei-total{
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--green-ink);
+  white-space:nowrap;
+}
+
 /* Contraste des lignes paires dans l'onglet Catégorie */
 table.compact-table tbody tr:nth-child(even) td{
   background:#e6ecf8;
@@ -554,6 +626,23 @@ const subCode=(c,p,si)=>p?.code||`${catCode(c,0)}-${String(si+1).padStart(2,'0')
 const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Modifications enregistrées sur cet appareil · '+new Date().toLocaleString('fr-FR')}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
 function salaryFor(id){return data.salaryParameters.monthly[id]||{}}
 function provisionsTotal(id){return data.categories.reduce((a,c)=>a+num(c.monthlyProvisions[id]),0)}
+const DEFAULT_EXTRA_INCOMES=[
+  {label:'Repas midi',qty:0,amount:4},
+  {label:'Admission cantine',qty:0,amount:8},
+  {label:'Bienpreter.com',qty:0,amount:0}
+];
+function ensureExtraIncomes(monthId){
+  if(!data) return [];
+  data.extraIncomes=data.extraIncomes||{};
+  if(!Array.isArray(data.extraIncomes[monthId])){
+    data.extraIncomes[monthId]=DEFAULT_EXTRA_INCOMES.map(x=>({...x}));
+  }
+  return data.extraIncomes[monthId];
+}
+function extraIncomeTotal(monthId){
+  const list=ensureExtraIncomes(monthId);
+  return list.reduce((a,x)=>a+(num(x.qty)*num(x.amount)),0);
+}
 function netSalary(id){return num(salaryFor(id).netAPayer)}
 function monthOptions(selId){
   const target=selId||selectedMonth;
@@ -724,7 +813,7 @@ function suiviBudget(){
   const catFilterActive=hiddenCatIds.size>0;
   const expFilterActive=expenseFilterMode!=='all';
   const variants=data.filterVariants||[];
-  const headerRowSpan=showKpiRow?4:2;
+  const headerRowSpan=showKpiRow?5:2;
 
   return `<div class="toolbar">
     <div class="toolbar-actions">
@@ -792,12 +881,36 @@ function suiviBudget(){
         <tr>
           ${vis.map((m,i)=>{
             const isCur=m&&m.id===currentMonthId;
+            const cls=`extra-income-hdr month-col-${i} ${isCur?'is-actual-current cur-left cur-right':''}`;
+            if(!m) return `<th colspan="3" class="${cls}">—</th>`;
+            const items=ensureExtraIncomes(m.id);
+            const eiSum=extraIncomeTotal(m.id);
+            return `<th colspan="3" class="${cls}">
+              <div class="ei-list">
+                ${items.map((it,idx)=>`<div class="ei-row">
+                  <input type="text" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="label" value="${esc(it.label)}" placeholder="Libellé" title="Libellé">
+                  <input type="number" class="ei-num" step="1" min="0" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="qty" value="${num(it.qty)}" title="Nb occurrences">
+                  <input type="number" class="ei-num" step="0.01" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="amount" value="${num(it.amount)}" title="Montant unitaire (€)">
+                  <span class="ei-sub">${fmt(num(it.qty)*num(it.amount))}</span>
+                  <button type="button" class="ei-del" data-ei-del="${esc(m.id)}" data-ei-idx="${idx}" title="Supprimer la ligne">×</button>
+                </div>`).join('')}
+              </div>
+              <div class="ei-footer">
+                <button type="button" class="ei-add-btn" data-ei-add="${esc(m.id)}" title="Ajouter une entrée">+</button>
+                <span class="ei-total">Total + : ${fmt(eiSum)}</span>
+              </div>
+            </th>`;
+          }).join('')}
+        </tr>
+        <tr>
+          ${vis.map((m,i)=>{
+            const isCur=m&&m.id===currentMonthId;
             const cls=`kpi-hdr month-col-${i} ${isCur?'is-actual-current cur-left cur-right':''}`;
             if(!m) return `<th colspan="3" class="${cls}">—</th>`;
             const s=salaryFor(m.id);
             const pasVal=num(s.prelevementSource);
             const mutVal=num(s.mutuelle);
-            const soldeVal=netSalary(m.id)-provisionsTotal(m.id);
+            const soldeVal=netSalary(m.id)+extraIncomeTotal(m.id)-provisionsTotal(m.id);
             return `<th colspan="3" class="${cls}">
               <div class="kpi-grid">
                 <span class="k-lbl">PAS</span>
@@ -923,7 +1036,7 @@ function suiviBudget(){
         ${(c.subposts||[]).map((p,si)=>{
           const isVeryLast=isLastCat&&si===c.subposts.length-1;
           return `<tr class="${isExpanded?'':'hide'} subrow ${si===0?'subrow-first':''}" data-subrow="${esc(c.id)}">
-            <td style="padding-left:44px"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</td>
+            <td style="padding-left:76px"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</td>
             ${vis.map((m,mi)=>{
               const isCur=m&&m.id===currentMonthId;
               const botCls=(isCur&&isVeryLast)?'cur-bottom':'';
@@ -1414,6 +1527,29 @@ function wire(){
     render();
   }));
 
+  document.querySelectorAll('[data-ei-month]').forEach(inp=>inp.addEventListener('change',()=>{
+    const mid=inp.dataset.eiMonth, idx=Number(inp.dataset.eiIdx), field=inp.dataset.eiField;
+    const list=ensureExtraIncomes(mid);
+    if(!list[idx]) return;
+    if(field==='label') list[idx].label=inp.value;
+    else list[idx][field]=Number(String(inp.value).replace(',','.'))||0;
+    save();
+    render();
+  }));
+  document.querySelectorAll('[data-ei-add]').forEach(btn=>btn.addEventListener('click',()=>{
+    const mid=btn.dataset.eiAdd;
+    const list=ensureExtraIncomes(mid);
+    list.push({label:'',qty:1,amount:0});
+    save();
+    render();
+  }));
+  document.querySelectorAll('[data-ei-del]').forEach(btn=>btn.addEventListener('click',()=>{
+    const mid=btn.dataset.eiDel, idx=Number(btn.dataset.eiIdx);
+    const list=ensureExtraIncomes(mid);
+    list.splice(idx,1);
+    save();
+    render();
+  }));
   document.querySelectorAll('[data-add-expense]').forEach(b=>b.addEventListener('click',()=>addCategoryExpense(b.dataset.addExpense)));
   $('#saveSalary')?.addEventListener('click',saveSalary);
 }
