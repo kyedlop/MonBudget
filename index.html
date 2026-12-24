@@ -289,7 +289,7 @@ th.extra-income-hdr.is-actual-current{
 .ei-list{display:grid;gap:3px}
 .ei-row{
   display:grid;
-  grid-template-columns:minmax(60px,1fr) 42px 54px 60px 18px;
+  grid-template-columns:minmax(48px,0.75fr) 24px 86px 60px 18px;
   gap:3px;
   align-items:center;
   font-variant-numeric:tabular-nums;
@@ -324,7 +324,7 @@ th.extra-income-hdr.is-actual-current{
 }
 .ei-footer{
   display:grid;
-  grid-template-columns:minmax(60px,1fr) 42px 54px 60px 18px;
+  grid-template-columns:minmax(48px,0.75fr) 24px 86px 60px 18px;
   gap:3px;
   align-items:center;
   margin-top:4px;
@@ -590,11 +590,11 @@ td.cumul-dbl{cursor:pointer}
   padding-right:4px;
 }
 .forecast-table .ei-row{
-  grid-template-columns:minmax(78px,1fr) 28px 46px 54px 16px;
+  grid-template-columns:minmax(52px,0.75fr) 24px 86px 56px 16px;
   gap:2px;
 }
 .forecast-table .ei-footer{
-  grid-template-columns:minmax(78px,1fr) 28px 46px 54px 16px;
+  grid-template-columns:minmax(52px,0.75fr) 24px 86px 56px 16px;
   gap:2px;
 }
 .forecast-table .ei-row input{
@@ -639,7 +639,8 @@ td.cumul-dbl{cursor:pointer}
 <nav class="nav-bar" aria-label="Navigation">
   <div class="nav-tabs">
     <button class="active" data-tab="budget">Suivi</button>
-    <button data-tab="forecast">Suivi (Prévisionnel)</button>
+    <button data-tab="forecast">Vue étendue</button>
+    <button data-tab="quick">Accès Rapide</button>
     <button data-tab="manage-categories">Catégorie</button>
     <button data-tab="settings">Paramètres</button>
   </div>
@@ -745,8 +746,13 @@ function ensureExtraIncomes(monthId){
     data.extraIncomes[monthId]=DEFAULT_EXTRA_INCOMES.map(x=>({...x}));
   }
   data.extraIncomes[monthId].forEach(it=>{
-    if(String(it.label||'').trim().toLowerCase()==='bienpreter.com'){
+    const lbl=String(it.label||'').trim().toLowerCase();
+    if(lbl==='bienpreter.com'){
       it.qty=1;
+    }else if(lbl==='repas midi' && num(it.amount)===0){
+      it.amount=8.00;
+    }else if(lbl==='admission cantine' && num(it.amount)===0){
+      it.amount=4.00;
     }
   });
   return data.extraIncomes[monthId];
@@ -820,9 +826,9 @@ function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
 function render(){
   if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div>';updateFlyover();return}
   ensureStableCodes();
-  if(!['budget','forecast','manage-categories','settings'].includes(tab)) tab='budget';
+  if(!['budget','forecast','quick','manage-categories','settings'].includes(tab)) tab='budget';
   selectedTransferCats=selectedTransferCats.filter(id=>data.categories.some(c=>c.id===id)).slice(0,2);
-  $('#app').innerHTML=(tab==='budget'||tab==='forecast')?suiviBudget(tab==='forecast'):tab==='manage-categories'?manageCategories():settings();
+  $('#app').innerHTML=(tab==='budget'||tab==='forecast')?suiviBudget(tab==='forecast'):tab==='quick'?quickAccess():tab==='manage-categories'?manageCategories():settings();
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   wire();
   updateFlyover();
@@ -1003,7 +1009,7 @@ function suiviBudget(isForecast=false){
               <div class="ei-list">
                 ${items.map((it,idx)=>`<div class="ei-row">
                   <input type="text" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="label" value="${esc(it.label)}" placeholder="Libellé" title="Libellé">
-                  <input type="number" class="ei-num" step="1" min="0" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="qty" value="${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?1:Math.round(num(it.qty))}" ${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?'readonly':''} title="Nb occurrences">
+                  <input type="number" class="ei-num" step="1" min="0" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" maxlength="2" data-ei-field="qty" value="${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?1:Math.round(num(it.qty))}" ${String(it.label||'').trim().toLowerCase()==='bienpreter.com'?'readonly':''} title="Nb occurrences">
                   <input type="number" class="ei-num" step="0.01" data-ei-month="${esc(m.id)}" data-ei-idx="${idx}" data-ei-field="amount" value="${num(it.amount).toFixed(2)}" title="Montant unitaire (€)">
                   <span class="ei-sub">${fmt(num(it.qty)*num(it.amount))}</span>
                   <button type="button" class="ei-del" data-ei-del="${esc(m.id)}" data-ei-idx="${idx}" title="Supprimer la ligne">×</button>
@@ -1178,15 +1184,64 @@ function suiviBudget(isForecast=false){
   </div>`;
 }
 
+
+function quickAccess(){
+  const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
+  const curLabel=monthLabel(curId);
+  return `<div class="card" style="max-width:460px;margin:28px auto;text-align:center;padding:28px 22px">
+    <div class="muted" style="font-size:13px;margin-bottom:14px">Période en cours : <strong>${esc(curLabel)}</strong></div>
+    <button type="button" class="pastel-peach-btn" id="quickAddExpenseBtn" style="width:96px;height:96px;border-radius:26px;font-size:40px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 12px 24px rgba(168,87,42,.16)" title="Ajouter une dépense" aria-label="Ajouter une dépense">€</button>
+    <div class="muted" style="font-size:12.5px;margin-top:14px">Ajouter une dépense</div>
+  </div>`;
+}
+
+function openQuickExpenseModal(){
+  const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
+  const opts=data.categories.map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name)}</option>`).join('');
+  openModal(
+    `Nouvelle dépense · ${esc(monthLabel(curId))}`,
+    `<div class="formgrid">
+      <label style="grid-column:1 / -1">Poste de dépense
+        <select id="quickCatSelect">${opts}</select>
+      </label>
+      <label>Montant (€) — négatif autorisé
+        <input id="quickAmount" type="number" step="0.01" placeholder="0,00">
+      </label>
+      <label>Date et heure
+        <input id="quickDateTime" type="datetime-local" value="${nowDateTimeLocal()}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmQuickExpense">Enregistrer</button>`,
+    ()=>{
+      $('#quickAmount').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#confirmQuickExpense').onclick=()=>{
+        const cid=$('#quickCatSelect').value;
+        const c=cat(cid);
+        const amount=Number(String($('#quickAmount').value).replace(',','.'));
+        const dt=$('#quickDateTime').value||nowDateTimeLocal();
+        const iso=new Date(dt).toISOString();
+        if(!c||!Number.isFinite(amount)||amount===0){alert('Choisissez un poste et un montant non nul.');return}
+        data.transactions.push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:cid,month:curId,date:dt.replace('T',' '),type:'depense',label:'',amount,source:'Accès Rapide',importedAggregate:false,createdAt:iso});
+        c.monthlyExpenses[curId]=num(c.monthlyExpenses[curId])+amount;
+        recalcFrom(curId);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
 function manageCategories(){
   return `${shell(`<button class="primary" id="addCategoryManage">Ajouter une catégorie</button>`,false)}
-  <div class="table-wrap"><table class="compact-table"><thead><tr><th>Nom de la catégorie</th><th style="text-align:center">Actions</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="compact-table"><thead><tr><th style="text-align:center;width:110px">Actions</th><th>Nom de la catégorie</th></tr></thead><tbody>
   ${data.categories.length?data.categories.map((c,ci)=>`<tr>
-    <td class="catname"><span class="cat-code">${esc(catCode(c,ci))}</span> - ${esc(c.name)}</td>
     <td><div class="row-actions" style="justify-content:center">
       <button class="soft" data-rename-category="${esc(c.id)}" title="Modifier la catégorie" aria-label="Modifier la catégorie">✎</button>
       <button class="danger" data-remove-category="${esc(c.id)}" title="Supprimer la catégorie" aria-label="Supprimer la catégorie">🗑</button>
     </div></td>
+    <td class="catname"><span class="cat-code">${esc(catCode(c,ci))}</span> - ${esc(c.name)}</td>
   </tr>`).join(''):`<tr><td colspan="2" class="empty">Aucune catégorie.</td></tr>`}
   </tbody></table></div>`;
 }
@@ -1509,6 +1564,7 @@ function openImportModal(){
 
 function wire(){
   $('#addCategoryManage')?.addEventListener('click',addCategory);
+  $('#quickAddExpenseBtn')?.addEventListener('click',openQuickExpenseModal);
   $('#addMonth')?.addEventListener('click',addMonth);
   $('#monthSelect')?.addEventListener('change',e=>{selectedMonth=e.target.value;render()});
 
@@ -1523,7 +1579,9 @@ function wire(){
         const curTh=wrap?.querySelector('th.month-group.is-actual-current');
         if(wrap && curTh){
           const stickyW=wrap.querySelector('th.cat-cell')?.offsetWidth||220;
-          wrap.scrollTo({left:Math.max(0,curTh.offsetLeft-stickyW-8),behavior:'smooth'});
+          const targetLeft=Math.max(0,curTh.offsetLeft-stickyW);
+          wrap.scrollLeft=targetLeft;
+          if(topScroll) topScroll.scrollLeft=targetLeft;
         }
       },30);
     }
@@ -2113,6 +2171,18 @@ $('#fileInput').onchange=async e=>{
     if(!parsed.months||!parsed.categories||!parsed.salaryParameters)throw Error('Structure JSON MonBudget non reconnue');
     data=parsed;
     ensureStableCodes();
+    if(data.extraIncomes && typeof data.extraIncomes==='object'){
+      Object.keys(data.extraIncomes).forEach(mid=>{
+        if(Array.isArray(data.extraIncomes[mid])){
+          data.extraIncomes[mid].forEach(it=>{
+            const lbl=String(it.label||'').trim().toLowerCase();
+            if(lbl==='bienpreter.com') it.qty=1;
+            else if(lbl==='repas midi' && num(it.amount)===0) it.amount=8.00;
+            else if(lbl==='admission cantine' && num(it.amount)===0) it.amount=4.00;
+          });
+        }
+      });
+    }
     selectedMonth=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||'2026-01');
     save();
     render();
@@ -2121,6 +2191,8 @@ $('#fileInput').onchange=async e=>{
 };
 $('#exportBtn').onclick=openExportModal;
 document.querySelectorAll('.nav-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+const isMobileDevice=window.matchMedia('(max-width:768px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+if(isMobileDevice) tab='quick';
 try{
   let cached=localStorage.getItem(KEY);
   if(cached){
