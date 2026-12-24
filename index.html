@@ -1918,6 +1918,9 @@ function editSubpost(categoryId,index){
   openModal(
     `Modifier le sous-poste · ${c.name}`,
     `<div class="formgrid">
+      <label style="grid-column:1 / -1">Période d'application
+        <select id="editSubPeriod">${monthOptions(selectedMonth)}</select>
+      </label>
       <label>Libellé du sous-poste
         <input id="editSubName" value="${esc(p.name)}">
       </label>
@@ -1928,19 +1931,25 @@ function editSubpost(categoryId,index){
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveEditSubBtn">Enregistrer</button>`,
     ()=>{
       $('#editSubName').focus();
+      $('#editSubPeriod').onchange=()=>{
+        const mid=$('#editSubPeriod').value;
+        $('#editSubAmount').value=num(p.monthlyValues?.[mid]).toFixed(2);
+      };
       $('#cancelModalBtn').onclick=closeModal;
       $('#saveEditSubBtn').onclick=()=>{
+        let effMonth=$('#editSubPeriod').value||selectedMonth;
         let name=$('#editSubName').value.trim();
         let amount=Number(String($('#editSubAmount').value).replace(',','.'));
         if(!name){alert('Le libellé ne peut pas être vide.');return}
         if(!Number.isFinite(amount)||amount<0){alert('Saisissez un montant positif ou nul.');return}
         p.name=name;
         p.monthlyValues=p.monthlyValues||{};
-        let start=months().findIndex(m=>m.id===selectedMonth);
+        let start=months().findIndex(m=>m.id===effMonth);
+        if(start<0) start=0;
         for(let j=start;j<months().length;j++){p.monthlyValues[months()[j].id]=amount}
         for(let j=start;j<months().length;j++)syncCategoryProvision(c,months()[j].id);
-        (data.provisionChanges=data.provisionChanges||[]).push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,subpostName:name,effectiveMonth:selectedMonth,amount,createdAt:new Date().toISOString(),source:'edition-sous-poste'});
-        recalcFrom(selectedMonth);
+        (data.provisionChanges=data.provisionChanges||[]).push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,subpostName:name,effectiveMonth:effMonth,amount,createdAt:new Date().toISOString(),source:'edition-sous-poste'});
+        recalcFrom(effMonth);
         closeModal();
         save();
         render();
