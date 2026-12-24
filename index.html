@@ -980,8 +980,8 @@ function suiviBudget(isForecast=false){
   const idx=ms.findIndex(m=>m.id===selectedMonth);
   const canPrev=idx>0;
   const canNext=idx>=0 && idx<ms.length-1;
-  const vis=isForecast?ms:getVisibleMonths();
-  const centerMonth=isForecast?(ms.find(m=>m.id===selectedMonth)||ms[0]):vis[0];
+  const vis=ms;
+  const centerMonth=ms.find(m=>m.id===selectedMonth)||ms[0];
   const centerId=centerMonth?.id||selectedMonth;
   const colSpanMonth=isForecast?2:3;
   const prov=provisionsTotal(centerId);
@@ -1008,7 +1008,7 @@ function suiviBudget(isForecast=false){
 
   <div class="forecast-top-scroll" id="forecastTopScroll" aria-label="Défilement horizontal"><div class="forecast-top-scroll-inner" id="forecastTopScrollInner"></div></div>
   <div class="table-wrap" id="budgetTableWrap" style="overflow-x:auto;">
-    <table class="budget-table ${isForecast?'forecast-table':''}" id="budgetTable" style="${isForecast?'width:max-content;min-width:100%;':''}">
+    <table class="budget-table ${isForecast?'forecast-table':''}" id="budgetTable" style="width:max-content;min-width:100%;">
       <thead>
         <tr>
           <th rowspan="${headerRowSpan}" class="cat-cell" style="vertical-align:top">
@@ -1658,9 +1658,10 @@ function wire(){
     if(!ms.length) return;
     selectedMonth=ms.some(m=>m.id===currentMonthId)?currentMonthId:ms[ms.length-1].id;
     render();
-    if(tab==='forecast'){
+    if(tab==='budget'){
       setTimeout(()=>{
         const wrap=$('#budgetTableWrap');
+        const topScroll=$('#forecastTopScroll');
         const curTh=wrap?.querySelector('th.month-group.is-actual-current');
         if(wrap && curTh){
           const stickyW=wrap.querySelector('th.cat-cell')?.offsetWidth||220;
@@ -1681,6 +1682,7 @@ function wire(){
     if(topScroll && topInner && wrap && tbl){
       const syncWidth=()=>{ topInner.style.width=tbl.scrollWidth+'px'; };
       syncWidth();
+      requestAnimationFrame(syncWidth);
       let syncingTop=false, syncingWrap=false;
       topScroll.addEventListener('scroll',()=>{
         if(syncingWrap) return;
