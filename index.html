@@ -668,6 +668,7 @@ let expenseFilterMode='all';
 let hiddenExpenseCatIds=new Set();
 let activeVariantName=null;
 let showKpiRow=true;
+let catSortOrder='code-asc'; // 'code-asc', 'code-desc', 'name-asc', 'name-desc'
 
 function nowDateTimeLocal(){
   const d=new Date();
@@ -825,12 +826,22 @@ function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
 
 function render(){
   if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div>';updateFlyover();return}
+  const prevWrap=$('#budgetTableWrap');
+  const prevScrollLeft=prevWrap?prevWrap.scrollLeft:0;
+  const prevScrollTop=prevWrap?prevWrap.scrollTop:0;
   ensureStableCodes();
   if(!['budget','forecast','quick','manage-categories','settings'].includes(tab)) tab='budget';
   selectedTransferCats=selectedTransferCats.filter(id=>data.categories.some(c=>c.id===id)).slice(0,2);
   $('#app').innerHTML=(tab==='budget'||tab==='forecast')?suiviBudget(tab==='forecast'):tab==='quick'?quickAccess():tab==='manage-categories'?manageCategories():settings();
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   wire();
+  const nextWrap=$('#budgetTableWrap');
+  const nextTopScroll=$('#forecastTopScroll');
+  if(nextWrap && (prevScrollLeft>0 || prevScrollTop>0)){
+    nextWrap.scrollLeft=prevScrollLeft;
+    nextWrap.scrollTop=prevScrollTop;
+    if(nextTopScroll) nextTopScroll.scrollLeft=prevScrollLeft;
+  }
   updateFlyover();
 }
 
@@ -902,6 +913,20 @@ function formatCumulTrace(before,after){
   return `<span class="cumul-trace" title="Évolution du cumulé"><s>${fmt(before)}</s> → <strong class="${cls}">${fmt(after)}</strong></span>`;
 }
 
+function getSortedCategories(list){
+  const arr=[...list];
+  if(catSortOrder==='code-asc'){
+    arr.sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'fr',{numeric:true}));
+  }else if(catSortOrder==='code-desc'){
+    arr.sort((a,b)=>String(b.code||'').localeCompare(String(a.code||''),'fr',{numeric:true}));
+  }else if(catSortOrder==='name-asc'){
+    arr.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'fr',{sensitivity:'base'}));
+  }else if(catSortOrder==='name-desc'){
+    arr.sort((a,b)=>String(b.name||'').localeCompare(String(a.name||''),'fr',{sensitivity:'base'}));
+  }
+  return arr;
+}
+
 function passesExpenseFilter(c,centerMonthId){
   if(expenseFilterMode==='all') return true;
   if(expenseFilterMode==='custom') return !hiddenExpenseCatIds.has(c.id);
@@ -926,7 +951,7 @@ function suiviBudget(isForecast=false){
   const colSpanMonth=isForecast?2:3;
   const prov=provisionsTotal(centerId);
   const bal=netSalary(centerId)-prov;
-  const visibleCats=data.categories.filter(c=>!hiddenCatIds.has(c.id) && passesExpenseFilter(c,centerId));
+  const visibleCats=getSortedCategories(data.categories.filter(c=>!hiddenCatIds.has(c.id) && passesExpenseFilter(c,centerId)));
   const totalVisibleCats=visibleCats.length;
   const maxChecked=selectedTransferCats.length>=2;
   const catFilterActive=hiddenCatIds.size>0;
@@ -965,6 +990,7 @@ function suiviBudget(isForecast=false){
               <span class="expand-btns">
                 <button type="button" id="expandAllSubsBtn" title="Afficher tous les sous-postes">+</button>
                 <button type="button" id="collapseAllSubsBtn" title="Masquer tous les sous-postes">−</button>
+                <button type="button" class="filter-btn" id="sortCatBtn" title="Trier les postes de dépense (${catSortOrder==='code-asc'?'Code ↑':catSortOrder==='code-desc'?'Code ↓':catSortOrder==='name-asc'?'Nom A→Z':'Nom Z→A'})">⇅</button>
                 <button type="button" class="filter-btn ${catFilterActive?'active':''}" id="filterCatBtn" title="Filtrer les postes de dépense">⛃</button>
               </span>
             </div>
@@ -1197,7 +1223,7 @@ function quickAccess(){
 
 function openQuickExpenseModal(){
   const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
-  const opts=data.categories.map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name)}</option>`).join('');
+  const opts=getSortedCategories(data.categories).map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name)}</option>`).join('');
   openModal(
     `Nouvelle dépense · ${esc(monthLabel(curId))}`,
     `<div class="formgrid">
@@ -1235,8 +1261,8 @@ function openQuickExpenseModal(){
 
 function manageCategories(){
   return `${shell(`<button class="primary" id="addCategoryManage">Ajouter une catégorie</button>`,false)}
-  <div class="table-wrap"><table class="compact-table"><thead><tr><th style="text-align:center;width:110px">Actions</th><th>Nom de la catégorie</th></tr></thead><tbody>
-  ${data.categories.length?data.categories.map((c,ci)=>`<tr>
+  <div class="table-wrap"><table class="compact-table"><thead><tr><th style="text-align:center;width:110px">Actions</th><th><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span>Nom de la catégorie</span><button type="button" class="filter-btn" id="sortCatManageBtn" title="Trier les postes de dépense">⇅ ${catSortOrder==='code-asc'?'Code ↑':catSortOrder==='code-desc'?'Code ↓':catSortOrder==='name-asc'?'A→Z':'Z→A'}</button></div></th></tr></thead><tbody>
+  ${data.categories.length?getSortedCategories(data.categories).map((c,ci)=>`<tr>
     <td><div class="row-actions" style="justify-content:center">
       <button class="soft" data-rename-category="${esc(c.id)}" title="Modifier la catégorie" aria-label="Modifier la catégorie">✎</button>
       <button class="danger" data-remove-category="${esc(c.id)}" title="Supprimer la catégorie" aria-label="Supprimer la catégorie">🗑</button>
@@ -1376,6 +1402,13 @@ function deleteVariant(name){
 }
 
 /* Popups de filtre */
+function cycleCatSort(){
+  const order=['code-asc','code-desc','name-asc','name-desc'];
+  const idx=order.indexOf(catSortOrder);
+  catSortOrder=order[(idx+1)%order.length];
+  render();
+}
+
 function openCatFilterModal(){
   const listHtml=data.categories.map((c,ci)=>{
     const checked=!hiddenCatIds.has(c.id);
@@ -1652,6 +1685,8 @@ function wire(){
   });
 
   // Filtres
+  $('#sortCatBtn')?.addEventListener('click',cycleCatSort);
+  $('#sortCatManageBtn')?.addEventListener('click',cycleCatSort);
   $('#filterCatBtn')?.addEventListener('click',openCatFilterModal);
   document.querySelectorAll('[data-filter-expense]').forEach(b=>b.addEventListener('click',openExpenseFilterModal));
 
