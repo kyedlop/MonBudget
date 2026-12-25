@@ -1102,8 +1102,8 @@ function suiviBudget(isForecast=false){
                 <span class="k-lbl">PAS</span>
                 <span class="k-lbl">Mutuelle</span>
                 <span class="k-lbl">Solde</span>
-                <span class="k-val">${fmt(pasVal)}</span>
-                <span class="k-val">${fmt(mutVal)}</span>
+                <span class="k-val neg">(${fmt(Math.abs(pasVal))})</span>
+                <span class="k-val neg">(${fmt(Math.abs(mutVal))})</span>
                 <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span>
               </div>
             </th>`;
@@ -1233,9 +1233,8 @@ function suiviBudget(isForecast=false){
           return `<tr class="${isExpanded?'':'hide'} subrow ${si===0?'subrow-first':''}" data-subrow="${esc(c.id)}">
             <td class="cat-cell" style="padding-left:52px">
               <div class="catname-wrap">
-                <div class="catname-left"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</div>
+                <div class="catname-left catname" data-dbl-rename-subpost="${esc(c.id)}" data-sub-index="${si}" title="Double-cliquez pour modifier le libellé du sous-poste"><span class="cat-code">${esc(subCode(c,p,si))}</span> ${esc(p.name)}</div>
                 <div class="cat-inline-actions">
-                  <button class="soft" data-edit-subpost="${esc(c.id)}" data-sub-index="${si}" title="Modifier le sous-poste" aria-label="Modifier le sous-poste">✎</button>
                   <button class="danger" data-delete-subpost="${esc(c.id)}" data-sub-index="${si}" title="Supprimer le sous-poste" aria-label="Supprimer le sous-poste">×</button>
                 </div>
               </div>
@@ -1244,7 +1243,7 @@ function suiviBudget(isForecast=false){
               const isCur=m&&m.id===currentMonthId;
               const botCls=(isCur&&isVeryLast)?'cur-bottom':'';
               if(!m) return `${isForecast?'':`<td class="num muted month-start month-col-${mi}">—</td>`}<td class="num muted ${isForecast?'month-start':''} month-col-${mi}">—</td><td class="num muted month-col-${mi}">—</td>`;
-              return `${isForecast?'':`<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td>`}<td class="num ${isForecast?'month-start':''} month-col-${mi} ${isCur?((isForecast?'cur-left ':'')+'cur-provision'):''} ${botCls}">${fmt(p.monthlyValues?.[m.id])}</td><td class="num muted month-col-${mi} ${isCur?'cur-right':''} ${botCls}">—</td>`;
+              return `${isForecast?'':`<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td>`}<td class="num cumul-dbl ${isForecast?'month-start':''} month-col-${mi} ${isCur?((isForecast?'cur-left ':'')+'cur-provision'):''} ${botCls}" data-dbl-subpost="${esc(c.id)}" data-sub-index="${si}" data-dbl-month="${esc(m.id)}" title="Double-cliquez pour modifier le sous-poste">${fmt(p.monthlyValues?.[m.id])}</td><td class="num muted month-col-${mi} ${isCur?'cur-right':''} ${botCls}">—</td>`;
             }).join('')}
             </tr>`;
         }).join('')}`;
@@ -1861,6 +1860,8 @@ function wire(){
   }));
 
   document.querySelectorAll('[data-edit-subpost]').forEach(b=>b.addEventListener('click',()=>editSubpost(b.dataset.editSubpost,Number(b.dataset.subIndex))));
+  document.querySelectorAll('[data-dbl-subpost]').forEach(td=>td.addEventListener('dblclick',()=>editSubpost(td.dataset.dblSubpost,Number(td.dataset.subIndex),td.dataset.dblMonth)));
+  document.querySelectorAll('[data-dbl-rename-subpost]').forEach(el=>el.addEventListener('dblclick',()=>renameSubpost(el.dataset.dblRenameSubpost,Number(el.dataset.subIndex))));
   document.querySelectorAll('[data-delete-subpost]').forEach(b=>b.addEventListener('click',()=>{
     let c=cat(b.dataset.deleteSubpost),i=Number(b.dataset.subIndex),p=c?.subposts?.[i];
     if(!p||!confirm(`Supprimer le sous-poste « ${p.name} » ?`))return;
@@ -2049,43 +2050,74 @@ function addSubpost(categoryId){
   );
 }
 
-function editSubpost(categoryId,index){
+function editSubpost(categoryId,index,monthId){
   let c=cat(categoryId),p=c?.subposts?.[index];if(!p)return;
+  let targetId=monthId||selectedMonth;
   openModal(
     `Modifier le sous-poste · ${c.name}`,
     `<div class="formgrid">
-      <label style="grid-column:1 / -1">Période d'application
-        <select id="editSubPeriod">${monthOptions(selectedMonth)}</select>
+      <label>Période d'application
+        <select id="editSubPeriod">${monthOptions(targetId, true)}</select>
+      </label>
+      <label>Provision mensuelle (€)
+        <input id="editSubAmount" type="number" min="0" step="0.01" value="${num(p.monthlyValues?.[targetId]).toFixed(2)}">
+      </label>
+      <label>Répéter sur périodes futures
+        <input id="editSubRepeat" type="number" min="0" step="1" value="0">
       </label>
       <label>Libellé du sous-poste
         <input id="editSubName" value="${esc(p.name)}">
       </label>
-      <label>Provision mensuelle (€)
-        <input id="editSubAmount" type="number" min="0" step="0.01" value="${num(p.monthlyValues?.[selectedMonth]).toFixed(2)}">
-      </label>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveEditSubBtn">Enregistrer</button>`,
     ()=>{
-      $('#editSubName').focus();
+      $('#editSubAmount').focus();
       $('#editSubPeriod').onchange=()=>{
         const mid=$('#editSubPeriod').value;
         $('#editSubAmount').value=num(p.monthlyValues?.[mid]).toFixed(2);
       };
       $('#cancelModalBtn').onclick=closeModal;
       $('#saveEditSubBtn').onclick=()=>{
-        let effMonth=$('#editSubPeriod').value||selectedMonth;
+        let effMonth=$('#editSubPeriod').value||targetId;
         let name=$('#editSubName').value.trim();
         let amount=Number(String($('#editSubAmount').value).replace(',','.'));
+        let repeat=Math.max(0,parseInt($('#editSubRepeat').value,10)||0);
         if(!name){alert('Le libellé ne peut pas être vide.');return}
         if(!Number.isFinite(amount)||amount<0){alert('Saisissez un montant positif ou nul.');return}
         p.name=name;
         p.monthlyValues=p.monthlyValues||{};
         let start=months().findIndex(m=>m.id===effMonth);
         if(start<0) start=0;
-        for(let j=start;j<months().length;j++){p.monthlyValues[months()[j].id]=amount}
+        let end=repeat>0?Math.min(months().length,start+repeat+1):months().length;
+        for(let j=start;j<end;j++){p.monthlyValues[months()[j].id]=amount}
         for(let j=start;j<months().length;j++)syncCategoryProvision(c,months()[j].id);
         (data.provisionChanges=data.provisionChanges||[]).push({id:crypto.randomUUID?.()||String(Date.now()),categoryId:c.id,subpostName:name,effectiveMonth:effMonth,amount,createdAt:new Date().toISOString(),source:'edition-sous-poste'});
         recalcFrom(effMonth);
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+function renameSubpost(categoryId,index){
+  let c=cat(categoryId),p=c?.subposts?.[index];if(!p)return;
+  openModal(
+    `Modifier le libellé · ${c.name}`,
+    `<div class="formgrid" style="grid-template-columns:1fr">
+      <label>Libellé du sous-poste
+        <input id="renameSubInput" value="${esc(p.name)}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveRenameSubBtn">Enregistrer</button>`,
+    ()=>{
+      $('#renameSubInput').focus();
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveRenameSubBtn').onclick=()=>{
+        let name=$('#renameSubInput').value.trim();
+        if(!name){alert('Le libellé ne peut pas être vide.');return}
+        p.name=name;
         closeModal();
         save();
         render();
