@@ -1891,7 +1891,24 @@ function wire(){
     const mid=inp.dataset.eiMonth, idx=Number(inp.dataset.eiIdx), field=inp.dataset.eiField;
     const list=ensureExtraIncomes(mid);
     if(!list[idx]) return;
-    if(field==='label') list[idx].label=inp.value;
+    if(field==='label'){
+      const oldLabel=String(list[idx].label||'').trim().toLowerCase();
+      const newLabel=inp.value;
+      list[idx].label=newLabel;
+      if(mid===currentMonthId && oldLabel){
+        const startIdx=months().findIndex(m=>m.id===mid);
+        if(startIdx>=0){
+          for(let i=startIdx+1;i<months().length;i++){
+            const nextList=ensureExtraIncomes(months()[i].id);
+            nextList.forEach(item=>{
+              if(String(item.label||'').trim().toLowerCase()===oldLabel){
+                item.label=newLabel;
+              }
+            });
+          }
+        }
+      }
+    }
     else if(field==='qty') list[idx].qty=Math.round(Number(String(inp.value).replace(',','.'))||0);
     else list[idx].amount=Math.round((Number(String(inp.value).replace(',','.'))||0)*100)/100;
     save();
@@ -2370,8 +2387,18 @@ function editMutuelle(monthId){
         const mid=$('#editMutPeriod').value;
         const val=Number(String($('#editMutAmount').value).replace(',','.'));
         if(!Number.isFinite(val)||val<0){alert('Saisissez un montant valide.');return}
-        data.salaryParameters.monthly[mid]=data.salaryParameters.monthly[mid]||{};
-        data.salaryParameters.monthly[mid].mutuelle=Math.round(val*100)/100;
+        const rounded=Math.round(val*100)/100;
+        const startIdx=months().findIndex(m=>m.id===mid);
+        if(startIdx>=0 && mid===currentMonthId){
+          for(let i=startIdx;i<months().length;i++){
+            const mId=months()[i].id;
+            data.salaryParameters.monthly[mId]=data.salaryParameters.monthly[mId]||{};
+            data.salaryParameters.monthly[mId].mutuelle=rounded;
+          }
+        }else{
+          data.salaryParameters.monthly[mid]=data.salaryParameters.monthly[mid]||{};
+          data.salaryParameters.monthly[mid].mutuelle=rounded;
+        }
         closeModal();
         save();
         render();
