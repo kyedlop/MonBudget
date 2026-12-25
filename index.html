@@ -517,13 +517,46 @@ td.cumul-dbl{cursor:pointer}
 .cloud-opt:hover{background:#eef3ff;border-color:#c7d6fa}
 .cloud-opt .c-sub{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:2px}
 
-/* Modal / Popup */
-.modal-backdrop{position:fixed;inset:0;background:rgba(24,33,54,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(2px)}
-.modal{background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(24,33,54,.22);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px}
-.modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.modal-header h3{margin:0;font-size:16.5px;color:#233158}
-.modal-close{background:var(--red);color:var(--red-ink);padding:4px 9px;border-radius:8px;font-size:15px;line-height:1}
-.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* Modal / Popup avec palette pastel */
+.modal-backdrop{position:fixed;inset:0;background:rgba(30,41,59,.42);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000;backdrop-filter:blur(3px)}
+.modal{
+  background:linear-gradient(180deg,#ffffff 0%,#f7f9ff 100%);
+  border:2px solid #dfe7fb;
+  border-radius:20px;
+  box-shadow:0 22px 55px rgba(47,78,184,.18);
+  width:100%;
+  max-width:480px;
+  max-height:90vh;
+  overflow:hidden;
+  padding:0;
+}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 20px;
+  background:linear-gradient(135deg,#e8f1ff 0%,#efeaff 55%,#fff0e6 100%);
+  border-bottom:1px solid #e2e8f6;
+}
+.modal-header h3{margin:0;font-size:16px;color:#2c3f73;font-weight:700}
+.modal-close{background:var(--red);color:var(--red-ink);padding:4px 10px;border-radius:10px;font-size:15px;line-height:1;box-shadow:0 2px 6px rgba(185,59,72,.12)}
+.modal-body{padding:18px 20px;max-height:68vh;overflow:auto;background:linear-gradient(180deg,#fcfdff 0%,#f6f8fe 100%)}
+.modal-body .formgrid label{color:#46536b;font-weight:600}
+.modal-body input,.modal-body select,.modal-body textarea{
+  background:#fff;
+  border:1.5px solid #dce5f5;
+  border-radius:10px;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.modal-body input:focus,.modal-body select:focus,.modal-body textarea:focus{
+  outline:none;
+  border-color:#8fa6f2;
+  box-shadow:0 0 0 3px rgba(82,111,229,.14);
+}
+.modal-footer{
+  display:flex;justify-content:flex-end;gap:8px;
+  padding:13px 20px;
+  background:#f1f5fd;
+  border-top:1px solid #e2e8f6;
+}
 .filter-list{max-height:300px;overflow:auto;display:grid;gap:6px;padding:4px 0}
 .filter-item{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;background:#f7f9fe;cursor:pointer;font-size:13px}
 .filter-item input{width:15px;height:15px;accent-color:var(--accent);margin:0}
@@ -548,13 +581,13 @@ td.cumul-dbl{cursor:pointer}
   .hist-item{grid-template-columns:minmax(0,1fr) auto 82px 20px;gap:4px}
 }
 
-/* Supprimer les flèches (spinners) sur les champs occurence et montant */
-.ei-num::-webkit-outer-spin-button,
-.ei-num::-webkit-inner-spin-button{
+/* Supprimer les flèches (spinners) sur TOUS les champs numériques / montants */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{
   -webkit-appearance:none;
   margin:0;
 }
-.ei-num{
+input[type="number"]{
   -moz-appearance:textfield;
   appearance:textfield;
 }
@@ -641,8 +674,8 @@ td.cumul-dbl{cursor:pointer}
 <body><div class="wrap">
 <nav class="nav-bar" aria-label="Navigation">
   <div class="nav-tabs">
-    <button class="active" data-tab="quick">Accès Rapide</button>
-    <button data-tab="budget">Suivi</button>
+    <button data-tab="quick">Accès Rapide</button>
+    <button class="active" data-tab="budget">Suivi</button>
     <button data-tab="manage-categories">Catégorie</button>
     <button data-tab="settings">Paramètres</button>
   </div>
@@ -662,7 +695,7 @@ td.cumul-dbl{cursor:pointer}
 const KEY='monbudget.data.v1';
 const now=new Date();
 const currentMonthId=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-let data=null,tab='quick',selectedMonth=currentMonthId;
+let data=null,tab='budget',selectedMonth=currentMonthId;
 let selectedTransferCats=[];
 let expandedCats=new Set();
 let hiddenCatIds=new Set();
@@ -840,6 +873,12 @@ function openModal(title,bodyHtml,footerHtml,onMount){
   }
 }
 function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && $('#modalRoot')?.innerHTML.trim()){
+    e.preventDefault();
+    closeModal();
+  }
+});
 
 function render(){
   if(!data){$('#app').innerHTML='<div class="empty">Importez votre fichier de sauvegarde pour afficher votre budget.</div>';updateFlyover();return}
@@ -858,6 +897,14 @@ function render(){
     nextWrap.scrollLeft=prevScrollLeft;
     nextWrap.scrollTop=prevScrollTop;
     if(nextTopScroll) nextTopScroll.scrollLeft=prevScrollLeft;
+  }else if(tab==='budget' && nextWrap){
+    const curTh=nextWrap.querySelector('th.month-group.is-actual-current');
+    if(curTh){
+      const stickyW=nextWrap.querySelector('th.cat-cell')?.offsetWidth||220;
+      const targetLeft=Math.max(0,curTh.offsetLeft-stickyW);
+      nextWrap.scrollLeft=targetLeft;
+      if(nextTopScroll) nextTopScroll.scrollLeft=targetLeft;
+    }
   }
   updateFlyover();
 }
@@ -1273,9 +1320,8 @@ function quickAccess(){
   const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
   const curLabel=monthLabel(curId);
   return `<div class="card" style="max-width:460px;margin:28px auto;text-align:center;padding:28px 22px">
-    <div class="muted" style="font-size:13px;margin-bottom:14px">Période en cours : <strong>${esc(curLabel)}</strong></div>
-    <button type="button" class="pastel-peach-btn" id="quickAddExpenseBtn" style="width:96px;height:96px;border-radius:26px;font-size:40px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 12px 24px rgba(168,87,42,.16)" title="Ajouter une dépense" aria-label="Ajouter une dépense">€</button>
-    <div class="muted" style="font-size:12.5px;margin-top:14px">Ajouter une dépense</div>
+    <div class="muted" style="font-size:14px;margin-bottom:16px"><strong>${esc(curLabel)}</strong></div>
+    <button type="button" class="pastel-peach-btn" id="quickAddExpenseBtn" style="width:96px;height:96px;border-radius:26px;font-size:40px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 12px 24px rgba(168,87,42,.16)" title="Nouvelle dépense" aria-label="Nouvelle dépense">€</button>
   </div>`;
 }
 
