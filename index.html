@@ -1043,7 +1043,7 @@ function suiviBudget(isForecast=false){
               </span>
             </th>`;
           }).join('')}
-          <th rowspan="${headerRowSpan}" style="text-align:center;border-left:2px solid #dfe6f3">Actions</th>
+          
         </tr>
         ${showKpiRow?`<tr>
           ${vis.map((m,i)=>{
@@ -1153,7 +1153,8 @@ function suiviBudget(isForecast=false){
               </div>
               <div class="cat-inline-actions">
                 ${hasSubs?`<button class="soft" data-details="${esc(c.id)}" title="Afficher les sous-postes" aria-label="Afficher les sous-postes">${isExpanded?'▴':'▾'}</button>`:''}
-                ${isForecast?'':`<button class="pastel-peach-btn" data-add-expense="${esc(c.id)}" title="Ajouter une dépense" aria-label="Ajouter une dépense">€</button>`}
+                ${isForecast?'':`<button class="pastel-lav-btn" data-history="${esc(c.id)}" title="Historique des mouvements" aria-label="Historique des mouvements">🕒</button>`}
+                <button class="pastel-teal-btn" data-add-subpost="${esc(c.id)}" title="Ajouter un sous-poste" aria-label="Ajouter un sous-poste">↳</button>
               </div>
             </div>
           </td>
@@ -1166,17 +1167,12 @@ function suiviBudget(isForecast=false){
             const exp=num(c.monthlyExpenses[m.id]);
             const prv=hasSubs?c.subposts.reduce((a,p)=>a+num(p.monthlyValues?.[m.id]),0):num(c.monthlyProvisions[m.id]);
             return `
-              ${isForecast?'':`<td class="num month-start month-col-${i} ${isCur?('cur-left '+(exp>prv+0.004?'cur-expense-over':'cur-expense')):curCls} ${botCls}">${fmt(exp)}</td>`}
+              ${isForecast?'':`<td class="num cumul-dbl month-start month-col-${i} ${isCur?('cur-left '+(exp>prv+0.004?'cur-expense-over':'cur-expense')):curCls} ${botCls}" data-dbl-expense="${esc(c.id)}" data-dbl-month="${esc(m.id)}" title="Double-cliquez pour ajouter une dépense">${fmt(exp)}</td>`}
               <td class="num readonly-provision ${isForecast?'month-start':''} month-col-${i} ${isCur?((isForecast?'cur-left ':'')+'cur-provision'):curCls} ${botCls}">${fmt(prv)}</td>
               <td class="num cumul-dbl month-col-${i} ${cumulClass(cum)} ${isCur?'cur-cumul cur-right':curCls} ${botCls}" data-dbl-cumul="${esc(c.id)}" data-dbl-month="${esc(m.id)}" title="Double-cliquez pour ajouter un montant au cumulé">${fmt(cum)}</td>
             `;
           }).join('')}
-          <td style="border-left:2px solid #dfe6f3">
-            <div class="row-actions">
-              ${isForecast?'':`<button class="pastel-lav-btn" data-history="${esc(c.id)}" title="Historique des mouvements" aria-label="Historique des mouvements">🕒</button>`}
-              <button class="pastel-teal-btn" data-add-subpost="${esc(c.id)}" title="Ajouter un sous-poste" aria-label="Ajouter un sous-poste">↳</button>
-            </div>
-          </td>
+
         </tr>
         <tr class="hide histrow" data-histrow="${esc(c.id)}">
           <td class="cat-cell"><span class="muted" style="font-size:11px;padding-left:22px">Historique des mouvements</span></td>
@@ -1231,8 +1227,7 @@ function suiviBudget(isForecast=false){
               </div>
             </td>`;
           }).join('')}
-          <td style="border-left:2px solid #dfe6f3"></td>
-        </tr>
+          </tr>
         ${(c.subposts||[]).map((p,si)=>{
           const isVeryLast=isLastCat&&si===c.subposts.length-1;
           return `<tr class="${isExpanded?'':'hide'} subrow ${si===0?'subrow-first':''}" data-subrow="${esc(c.id)}">
@@ -1251,8 +1246,7 @@ function suiviBudget(isForecast=false){
               if(!m) return `${isForecast?'':`<td class="num muted month-start month-col-${mi}">—</td>`}<td class="num muted ${isForecast?'month-start':''} month-col-${mi}">—</td><td class="num muted month-col-${mi}">—</td>`;
               return `${isForecast?'':`<td class="num muted month-start month-col-${mi} ${isCur?'cur-left':''} ${botCls}">—</td>`}<td class="num ${isForecast?'month-start':''} month-col-${mi} ${isCur?((isForecast?'cur-left ':'')+'cur-provision'):''} ${botCls}">${fmt(p.monthlyValues?.[m.id])}</td><td class="num muted month-col-${mi} ${isCur?'cur-right':''} ${botCls}">—</td>`;
             }).join('')}
-            <td style="border-left:2px solid #dfe6f3"></td>
-          </tr>`;
+            </tr>`;
         }).join('')}`;
       }).join(''):`<tr><td colspan="11" class="empty">Aucun poste affiché avec les filtres actifs.</td></tr>`}
       </tbody>
@@ -1847,6 +1841,7 @@ function wire(){
   }));
 
   document.querySelectorAll('[data-dbl-cumul]').forEach(td=>td.addEventListener('dblclick',()=>adjustCumul(td.dataset.dblCumul,td.dataset.dblMonth)));
+  document.querySelectorAll('[data-dbl-expense]').forEach(td=>td.addEventListener('dblclick',()=>addCategoryExpense(td.dataset.dblExpense,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
   document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
@@ -2134,13 +2129,14 @@ function addMonth(){
   );
 }
 
-function addCategoryExpense(categoryId){
+function addCategoryExpense(categoryId,monthId){
   let c=cat(categoryId);if(!c)return;
+  let targetId=monthId||selectedMonth;
   openModal(
     `Ajouter une dépense · ${c.name}`,
     `<div class="formgrid">
       <label>Période
-        <select id="catExpensePeriod">${monthOptions(selectedMonth)}</select>
+        <select id="catExpensePeriod">${monthOptions(targetId, true)}</select>
       </label>
       <label>Montant (€) — négatif autorisé
         <input id="catExpenseAmount" type="number" step="0.01" placeholder="0,00">
