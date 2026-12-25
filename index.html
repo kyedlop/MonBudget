@@ -289,9 +289,10 @@ th.extra-income-hdr.is-actual-current{
 .ei-list{display:grid;gap:3px}
 .ei-row{
   display:grid;
-  grid-template-columns:minmax(48px,0.75fr) 24px 86px 60px 18px;
+  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
   gap:3px;
   align-items:center;
+  width:100%;
   font-variant-numeric:tabular-nums;
 }
 .ei-row input{
@@ -321,12 +322,14 @@ th.extra-income-hdr.is-actual-current{
   border-radius:4px!important;
   background:var(--red)!important;
   color:var(--red-ink)!important;
+  justify-self:end;
 }
 .ei-footer{
   display:grid;
-  grid-template-columns:minmax(48px,0.75fr) 24px 86px 60px 18px;
+  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
   gap:3px;
   align-items:center;
+  width:100%;
   margin-top:4px;
   font-variant-numeric:tabular-nums;
 }
@@ -590,11 +593,11 @@ td.cumul-dbl{cursor:pointer}
   padding-right:4px;
 }
 .forecast-table .ei-row{
-  grid-template-columns:minmax(52px,0.75fr) 24px 86px 56px 16px;
+  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
   gap:2px;
 }
 .forecast-table .ei-footer{
-  grid-template-columns:minmax(52px,0.75fr) 24px 86px 56px 16px;
+  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
   gap:2px;
 }
 .forecast-table .ei-row input{
@@ -638,8 +641,8 @@ td.cumul-dbl{cursor:pointer}
 <body><div class="wrap">
 <nav class="nav-bar" aria-label="Navigation">
   <div class="nav-tabs">
-    <button class="active" data-tab="budget">Suivi</button>
-    <button data-tab="quick">Accès Rapide</button>
+    <button class="active" data-tab="quick">Accès Rapide</button>
+    <button data-tab="budget">Suivi</button>
     <button data-tab="manage-categories">Catégorie</button>
     <button data-tab="settings">Paramètres</button>
   </div>
@@ -659,7 +662,7 @@ td.cumul-dbl{cursor:pointer}
 const KEY='monbudget.data.v1';
 const now=new Date();
 const currentMonthId=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-let data=null,tab='budget',selectedMonth=currentMonthId;
+let data=null,tab='quick',selectedMonth=currentMonthId;
 let selectedTransferCats=[];
 let expandedCats=new Set();
 let hiddenCatIds=new Set();
@@ -823,6 +826,18 @@ function openModal(title,bodyHtml,footerHtml,onMount){
   $('#modalCloseBtn').onclick=closeModal;
   $('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeModal()});
   if(onMount)onMount();
+  const modalEl=root.querySelector('.modal');
+  if(modalEl){
+    modalEl.addEventListener('keydown',e=>{
+      if(e.key==='Enter' && e.target.tagName==='INPUT' && e.target.type!=='checkbox' && e.target.type!=='radio'){
+        const submitBtn=modalEl.querySelector('.modal-footer button.primary');
+        if(submitBtn && !submitBtn.disabled){
+          e.preventDefault();
+          submitBtn.click();
+        }
+      }
+    });
+  }
 }
 function closeModal(){const root=$('#modalRoot');if(root)root.innerHTML='';}
 
@@ -1102,8 +1117,8 @@ function suiviBudget(isForecast=false){
                 <span class="k-lbl">PAS</span>
                 <span class="k-lbl">Mutuelle</span>
                 <span class="k-lbl">Solde</span>
-                <span class="k-val neg">(${fmt(Math.abs(pasVal))})</span>
-                <span class="k-val neg">(${fmt(Math.abs(mutVal))})</span>
+                <span class="k-val neg">-${fmt(Math.abs(pasVal))}</span>
+                <span class="k-val neg cumul-dbl" data-dbl-mutuelle="${esc(m.id)}" title="Double-cliquez pour modifier la Mutuelle">-${fmt(Math.abs(mutVal))}</span>
                 <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span>
               </div>
             </th>`;
@@ -1267,9 +1282,7 @@ function quickAccess(){
 function openQuickExpenseModal(){
   const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
   const opts=getSortedCategories(data.categories).map((c,ci)=>{
-    const rawName=String(c.name||'');
-    const shortName=rawName.length>13?rawName.slice(0,13)+'...':rawName;
-    return `<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(shortName)}</option>`;
+    return `<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name||'')}</option>`;
   }).join('');
   openModal(
     `Nouvelle dépense · ${esc(monthLabel(curId))}`,
@@ -1841,6 +1854,7 @@ function wire(){
 
   document.querySelectorAll('[data-dbl-cumul]').forEach(td=>td.addEventListener('dblclick',()=>adjustCumul(td.dataset.dblCumul,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-expense]').forEach(td=>td.addEventListener('dblclick',()=>addCategoryExpense(td.dataset.dblExpense,td.dataset.dblMonth)));
+  document.querySelectorAll('[data-dbl-mutuelle]').forEach(el=>el.addEventListener('dblclick',()=>editMutuelle(el.dataset.dblMutuelle)));
   document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
   document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
@@ -2321,6 +2335,43 @@ function addTransfer(){
         }
         recalcFrom(mid);
         selectedTransferCats=[];
+        closeModal();
+        save();
+        render();
+      };
+    }
+  );
+}
+
+
+function editMutuelle(monthId){
+  const targetId=monthId||selectedMonth;
+  const s=salaryFor(targetId);
+  const current=num(s.mutuelle);
+  openModal(
+    `Modifier la Mutuelle · ${monthLabel(targetId)}`,
+    `<div class="formgrid">
+      <label>Période
+        <select id="editMutPeriod">${monthOptions(targetId, true)}</select>
+      </label>
+      <label>Montant Mutuelle (€)
+        <input id="editMutAmount" type="number" step="0.01" min="0" value="${current.toFixed(2)}">
+      </label>
+    </div>`,
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="saveMutBtn">Enregistrer</button>`,
+    ()=>{
+      $('#editMutAmount').focus();
+      $('#editMutPeriod').onchange=()=>{
+        const mid=$('#editMutPeriod').value;
+        $('#editMutAmount').value=num(salaryFor(mid).mutuelle).toFixed(2);
+      };
+      $('#cancelModalBtn').onclick=closeModal;
+      $('#saveMutBtn').onclick=()=>{
+        const mid=$('#editMutPeriod').value;
+        const val=Number(String($('#editMutAmount').value).replace(',','.'));
+        if(!Number.isFinite(val)||val<0){alert('Saisissez un montant valide.');return}
+        data.salaryParameters.monthly[mid]=data.salaryParameters.monthly[mid]||{};
+        data.salaryParameters.monthly[mid].mutuelle=Math.round(val*100)/100;
         closeModal();
         save();
         render();
