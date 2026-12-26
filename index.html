@@ -388,6 +388,20 @@ th.extra-income-hdr.is-actual-current{
   align-items:center;
   justify-content:flex-end;
   gap:3px;
+  white-space:nowrap;
+}
+.goal-spent-tag{
+  font-size:9.5px;
+  color:var(--red-ink);
+  font-weight:600;
+  white-space:nowrap;
+  margin-right:2px;
+}
+.goal-rem-tag{
+  font-size:10px;
+  color:var(--green-ink);
+  font-weight:600;
+  white-space:nowrap;
 }
 .goal-amt-wrap{
   display:flex;
@@ -1012,6 +1026,34 @@ function getProjectExpensesForGoal(monthId, goalIdx){
 function projectExpensesTotalForGoal(monthId, goalIdx){
   return getProjectExpensesForGoal(monthId, goalIdx).reduce((a,x)=>a+num(x.amount),0);
 }
+function getProjectExpensesUpTo(monthId, goalIdx){
+  const ms=months();
+  const idx=ms.findIndex(m=>m.id===monthId);
+  if(idx<0) return [];
+  const res=[];
+  for(let i=0;i<=idx;i++){
+    const m=ms[i];
+    const all=ensureProjectExpenses(m.id);
+    all.forEach((it,realIdx)=>{
+      const gMatch=(it.goalIdx!==undefined && it.goalIdx!==null) ? Number(it.goalIdx)===Number(goalIdx) : Number(goalIdx)===0;
+      if(gMatch){
+        res.push({monthId:m.id, monthLabel:m.label, realIdx, it});
+      }
+    });
+  }
+  return res;
+}
+function getProjectBudgetUpTo(monthId, goalIdx){
+  const ms=months();
+  const idx=ms.findIndex(m=>m.id===monthId);
+  if(idx<0) return 0;
+  let total=0;
+  for(let i=0;i<=idx;i++){
+    const g=ensureInvestmentGoals(ms[i].id)[goalIdx];
+    if(g) total+=num(g.amount);
+  }
+  return Math.round(total*100)/100;
+}
 function getCarriedProjects(monthId){
   const ms=months();
   const idx=ms.findIndex(m=>m.id===monthId);
@@ -1438,10 +1480,13 @@ function suiviBudget(isForecast=false){
                 return `<div class="goal-section">
                   <div class="goal-list">
                     ${gItems.map((g,gidx)=>{
-                      const peCnt=getProjectExpensesForGoal(m.id,gidx).length;
+                      const peList=getProjectExpensesUpTo(m.id,gidx);
+                      const peCnt=peList.length;
+                      const spentUpTo=peList.reduce((a,x)=>a+num(x.it.amount),0);
                       return `<div class="goal-row">
                         <input type="text" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="label" value="${esc(g.label)}" placeholder="Projet (ex. Vacances)" title="Projet / Provision d'investissement">
                         <div class="goal-icons">
+                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">(-) ${fmt(spentUpTo)}</span>`:''}
                           <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
                           <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
@@ -1453,15 +1498,20 @@ function suiviBudget(isForecast=false){
                       </div>`;
                     }).join('')}
                     ${carried.map(cp=>{
-                      const peCnt=getProjectExpensesForGoal(m.id, cp.srcGoalIdx).length;
+                      const peList=getProjectExpensesUpTo(m.id, cp.srcGoalIdx);
+                      const peCnt=peList.length;
+                      const spentUpTo=peList.reduce((a,x)=>a+num(x.it.amount),0);
+                      const budgetUpTo=getProjectBudgetUpTo(m.id, cp.srcGoalIdx);
+                      const remaining=Math.round((budgetUpTo-spentUpTo)*100)/100;
                       return `<div class="goal-row">
                         <span class="goal-carry-lbl" title="Projet reporté depuis ${esc(monthLabel(cp.srcMonthId))}">↳ ${esc(cp.label)}</span>
                         <div class="goal-icons">
+                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">(-) ${fmt(spentUpTo)}</span>`:''}
                           <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Imputer une dépense sur « ${esc(cp.label)} »" aria-label="Imputer une dépense projet">💸</button>
                           <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Historique des dépenses « ${esc(cp.label)} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
                         <div class="goal-amt-wrap">
-                          <span class="muted" style="font-size:10px">—</span>
+                          <span class="goal-rem-tag" title="Montant restant à imputer">${fmt(remaining)} (+)</span>
                         </div>
                         <span></span>
                       </div>`;
@@ -1489,8 +1539,8 @@ function suiviBudget(isForecast=false){
             const pasVal=num(s.prelevementSource);
             const mutVal=num(s.mutuelle);
             const soldeInfo=computeSoldeMap()[m.id]||{withoutGoals:0,raw:0,carryIn:0,solde:0};
-            const soldeNoGoal=soldeInfo.withoutGoals;
             const soldeVal=soldeInfo.solde;
+            const soldeNoGoal=(soldeInfo.withoutGoals>0.004 && soldeVal<-0.004)?0:soldeInfo.withoutGoals;
             return `<th colspan="${colSpanMonth}" class="${cls}">
               <div class="kpi-grid">
                 <span class="k-lbl">PAS</span>
@@ -2777,45 +2827,41 @@ function openProjectExpensesModal(monthId, goalIdx=0){
   const targetId=monthId||selectedMonth;
   const gList=ensureInvestmentGoals(targetId);
   const gName=(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
+  const draftRows=[{label:'',amount:0,date:nowDateTimeLocal().replace('T',' '),createdAt:new Date().toISOString()}];
   const renderRows=()=>{
-    const rows=ensureProjectExpenses(targetId).map((it,realIdx)=>({it,realIdx})).filter(({it})=>{
-      if(it.goalIdx!==undefined && it.goalIdx!==null) return Number(it.goalIdx)===Number(goalIdx);
-      return Number(goalIdx)===0;
-    });
-    const total=rows.reduce((a,{it})=>a+num(it.amount),0);
+    const total=draftRows.reduce((a,it)=>a+num(it.amount),0);
     return `<div style="display:grid;gap:6px;margin-bottom:10px">
-      ${rows.length?rows.map(({it,realIdx})=>`<div style="display:grid;grid-template-columns:1fr 84px 26px;gap:6px;align-items:center">
-        <input type="text" data-pe-label="${realIdx}" value="${esc(it.label||'')}" placeholder="Ex. Billets avion, hôtel…">
-        <input type="number" step="0.01" data-pe-amount="${realIdx}" value="${num(it.amount).toFixed(2)}" style="text-align:right">
-        <button type="button" class="danger" style="padding:4px 0;font-size:12px" data-pe-del="${realIdx}" title="Supprimer">×</button>
-      </div>`).join(''):`<p class="muted" style="margin:0;font-size:12.5px">Aucune dépense imputée sur « ${esc(gName)} » pour ce mois.</p>`}
+      ${draftRows.length?draftRows.map((it,idx)=>`<div style="display:grid;grid-template-columns:1fr 84px 26px;gap:6px;align-items:center">
+        <input type="text" data-pe-label="${idx}" value="${esc(it.label||'')}" placeholder="Ex. Billets avion, hôtel…">
+        <input type="number" step="0.01" data-pe-amount="${idx}" value="${num(it.amount)?num(it.amount).toFixed(2):''}" placeholder="0.00" style="text-align:right">
+        <button type="button" class="danger" style="padding:4px 0;font-size:12px" data-pe-del="${idx}" title="Supprimer">×</button>
+      </div>`).join(''):`<p class="muted" style="margin:0;font-size:12.5px">Cliquez sur « + Ajouter une dépense » pour imputer une nouvelle dépense sur « ${esc(gName)} ».</p>`}
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line);font-size:13px">
       <button type="button" class="pastel-lav-btn" id="peAddRowBtn" style="padding:5px 10px;font-size:12px">+ Ajouter une dépense</button>
-      <span>Total : <strong>${fmt(total)}</strong></span>
+      <span>Total à imputer : <strong>${fmt(total)}</strong></span>
     </div>`;
   };
   const mount=()=>{
     const body=$('#modalRoot .modal-body');
     const bind=()=>{
       body.querySelectorAll('[data-pe-label]').forEach(inp=>inp.addEventListener('change',()=>{
-        const r=ensureProjectExpenses(targetId)[Number(inp.dataset.peLabel)];
+        const r=draftRows[Number(inp.dataset.peLabel)];
         if(r) r.label=inp.value;
       }));
       body.querySelectorAll('[data-pe-amount]').forEach(inp=>inp.addEventListener('change',()=>{
-        const r=ensureProjectExpenses(targetId)[Number(inp.dataset.peAmount)];
+        const r=draftRows[Number(inp.dataset.peAmount)];
         if(r) r.amount=Math.round((Number(String(inp.value).replace(',','.'))||0)*100)/100;
         body.innerHTML=renderRows();
         bind();
       }));
       body.querySelectorAll('[data-pe-del]').forEach(btn=>btn.addEventListener('click',()=>{
-        ensureProjectExpenses(targetId).splice(Number(btn.dataset.peDel),1);
+        draftRows.splice(Number(btn.dataset.peDel),1);
         body.innerHTML=renderRows();
         bind();
       }));
       $('#peAddRowBtn')?.addEventListener('click',()=>{
-        const nowIso=new Date().toISOString();
-        ensureProjectExpenses(targetId).push({goalIdx,label:'',amount:0,date:nowDateTimeLocal().replace('T',' '),createdAt:nowIso});
+        draftRows.push({label:'',amount:0,date:nowDateTimeLocal().replace('T',' '),createdAt:new Date().toISOString()});
         body.innerHTML=renderRows();
         bind();
       });
@@ -2823,6 +2869,12 @@ function openProjectExpensesModal(monthId, goalIdx=0){
     bind();
     $('#cancelModalBtn').onclick=closeModal;
     $('#savePeBtn').onclick=()=>{
+      const list=ensureProjectExpenses(targetId);
+      draftRows.forEach(it=>{
+        if(Math.abs(num(it.amount))>0.004 || String(it.label||'').trim()!==''){
+          list.push({goalIdx,label:String(it.label||'').trim(),amount:Math.round(num(it.amount)*100)/100,date:it.date||nowDateTimeLocal().replace('T',' '),createdAt:it.createdAt||new Date().toISOString()});
+        }
+      });
       closeModal();
       save();
       render();
@@ -2840,37 +2892,59 @@ function openProjectHistoryModal(monthId, goalIdx=0){
   const targetId=monthId||selectedMonth;
   const gList=ensureInvestmentGoals(targetId);
   const gName=(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
-  const rows=getProjectExpensesForGoal(targetId, goalIdx);
-  let subtotal=0;
-  const tableHtml=rows.length?`<table class="compact-table" style="min-width:100%;font-size:12px">
-    <thead>
-      <tr>
-        <th>Date &amp; heure</th>
-        <th>Libellé</th>
-        <th class="num">Montant</th>
-        <th class="num">Sous-total</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rows.map(it=>{
-        const amt=num(it.amount);
-        subtotal=Math.round((subtotal+amt)*100)/100;
-        const dt=formatMoveDateTime(it.date, it.createdAt)||'—';
-        return `<tr>
-          <td style="white-space:nowrap">${esc(dt)}</td>
-          <td>${esc(it.label||'Sans libellé')}</td>
-          <td class="num">${fmt(amt)}</td>
-          <td class="num"><strong>${fmt(subtotal)}</strong></td>
-        </tr>`;
-      }).join('')}
-    </tbody>
-  </table>`:`<p class="muted" style="margin:0;font-size:13px">Aucune dépense enregistrée pour « ${esc(gName)} » sur ${esc(monthLabel(targetId))}.</p>`;
-
+  const renderHist=()=>{
+    const rows=getProjectExpensesUpTo(targetId, goalIdx);
+    let subtotal=0;
+    return rows.length?`<table class="compact-table" style="min-width:100%;font-size:12px">
+      <thead>
+        <tr>
+          <th>Date &amp; heure</th>
+          <th>Période</th>
+          <th>Libellé</th>
+          <th class="num">Montant</th>
+          <th class="num">Sous-total</th>
+          <th style="text-align:center;width:36px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(({monthId:rMid, monthLabel:rMlbl, realIdx, it})=>{
+          const amt=num(it.amount);
+          subtotal=Math.round((subtotal+amt)*100)/100;
+          const dt=formatMoveDateTime(it.date, it.createdAt)||'—';
+          return `<tr>
+            <td style="white-space:nowrap">${esc(dt)}</td>
+            <td style="white-space:nowrap">${esc(rMlbl)}</td>
+            <td>${esc(it.label||'Sans libellé')}</td>
+            <td class="num">${fmt(amt)}</td>
+            <td class="num"><strong>${fmt(subtotal)}</strong></td>
+            <td style="text-align:center"><button type="button" class="danger" style="padding:2px 5px;font-size:11px;line-height:1" data-ph-del-month="${esc(rMid)}" data-ph-del-idx="${realIdx}" title="Supprimer cette dépense" aria-label="Supprimer cette dépense">🗑</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`:`<p class="muted" style="margin:0;font-size:13px">Aucune dépense enregistrée pour « ${esc(gName)} » jusqu'à ${esc(monthLabel(targetId))}.</p>`;
+  };
+  const mount=()=>{
+    const body=$('#modalRoot .modal-body');
+    const bind=()=>{
+      body.querySelectorAll('[data-ph-del-month]').forEach(btn=>btn.addEventListener('click',()=>{
+        if(!confirm('Supprimer cette dépense projet ?')) return;
+        const mId=btn.dataset.phDelMonth;
+        const rIdx=Number(btn.dataset.phDelIdx);
+        ensureProjectExpenses(mId).splice(rIdx,1);
+        save();
+        render();
+        body.innerHTML=renderHist();
+        bind();
+      }));
+    };
+    bind();
+    $('#closeProjHistBtn').onclick=closeModal;
+  };
   openModal(
-    `Historique Dép. Prj · ${gName} (${monthLabel(targetId)})`,
-    tableHtml,
+    `Historique Dép. Prj · ${gName} (jusqu'à ${monthLabel(targetId)})`,
+    renderHist(),
     `<button type="button" class="primary" id="closeProjHistBtn">Fermer</button>`,
-    ()=>{ $('#closeProjHistBtn').onclick=closeModal; }
+    mount
   );
 }
 
