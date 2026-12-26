@@ -940,9 +940,10 @@ function computeSoldeMap(){
   const ms=months();
   let carry=0;
   for(const m of ms){
-    const raw=netSalary(m.id)+extraIncomeTotal(m.id)-provisionsTotal(m.id)-investmentGoalsTotal(m.id);
+    const withoutGoals=Math.round((netSalary(m.id)+extraIncomeTotal(m.id)-provisionsTotal(m.id))*100)/100;
+    const raw=withoutGoals-investmentGoalsTotal(m.id);
     const total=Math.round((raw+carry)*100)/100;
-    map[m.id]={raw:Math.round(raw*100)/100,carryIn:Math.round(carry*100)/100,solde:total};
+    map[m.id]={withoutGoals,raw:Math.round(raw*100)/100,carryIn:Math.round(carry*100)/100,solde:total};
     carry=total<0?total:0;
   }
   return map;
@@ -1351,7 +1352,9 @@ function suiviBudget(isForecast=false){
             const s=salaryFor(m.id);
             const pasVal=num(s.prelevementSource);
             const mutVal=num(s.mutuelle);
-            const soldeInfo=computeSoldeMap()[m.id]||{raw:0,carryIn:0,solde:0}; const soldeVal=soldeInfo.solde;
+            const soldeInfo=computeSoldeMap()[m.id]||{withoutGoals:0,raw:0,carryIn:0,solde:0};
+            const soldeNoGoal=soldeInfo.withoutGoals;
+            const soldeVal=soldeInfo.solde;
             return `<th colspan="${colSpanMonth}" class="${cls}">
               <div class="kpi-grid">
                 <span class="k-lbl">PAS</span>
@@ -1359,7 +1362,10 @@ function suiviBudget(isForecast=false){
                 <span class="k-lbl">Solde</span>
                 <span class="k-val neg">-${fmt(Math.abs(pasVal))}</span>
                 <span class="k-val neg cumul-dbl" data-dbl-mutuelle="${esc(m.id)}" title="Double-cliquez pour modifier la Mutuelle">-${fmt(Math.abs(mutVal))}</span>
-                <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}">${fmt(soldeVal)}</span>
+                <div style="display:flex;flex-direction:column;gap:1px;align-items:center">
+                  <span class="k-val ${soldeNoGoal>0.004?'pos':soldeNoGoal<-0.004?'neg':''}" title="Solde hors projets (sans report)">${fmt(soldeNoGoal)}</span>
+                  <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}" title="Solde avec projets (reporté si négatif)">${fmt(soldeVal)}</span>
+                </div>
               </div>
             </th>`;
           }).join('')}
