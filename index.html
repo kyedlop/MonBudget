@@ -1016,26 +1016,52 @@ function ensureProjectExpenses(monthId){
   }
   return data.projectExpenses[monthId];
 }
-function getProjectExpensesForGoal(monthId, goalIdx){
+function normProjName(s){
+  return String(s||'').trim().toLowerCase();
+}
+function resolveExpenseGoalName(monthId, it){
+  if(it && it.goalLabel && String(it.goalLabel).trim()) return normProjName(it.goalLabel);
+  const gList=ensureInvestmentGoals(monthId);
+  const gIdx=(it && it.goalIdx!==undefined && it.goalIdx!==null)?Number(it.goalIdx):0;
+  if(gList[gIdx] && String(gList[gIdx].label||'').trim()) return normProjName(gList[gIdx].label);
+  const carried=getCarriedProjects(monthId);
+  const cMatch=carried.find(cp=>Number(cp.srcGoalIdx)===gIdx);
+  if(cMatch && String(cMatch.label||'').trim()) return normProjName(cMatch.label);
+  return '';
+}
+function getProjectExpensesForGoal(monthId, goalIdx, goalLabel){
   const all=ensureProjectExpenses(monthId);
+  const targetName=normProjName(goalLabel || ensureInvestmentGoals(monthId)[goalIdx]?.label);
   return all.filter(x=>{
+    if(targetName){
+      const expName=resolveExpenseGoalName(monthId, x);
+      if(expName) return expName===targetName;
+      return false;
+    }
     if(x.goalIdx!==undefined && x.goalIdx!==null) return Number(x.goalIdx)===Number(goalIdx);
-    return Number(goalIdx)===0; // legacy entries without goalIdx attach to first project
+    return Number(goalIdx)===0;
   });
 }
-function projectExpensesTotalForGoal(monthId, goalIdx){
-  return getProjectExpensesForGoal(monthId, goalIdx).reduce((a,x)=>a+num(x.amount),0);
+function projectExpensesTotalForGoal(monthId, goalIdx, goalLabel){
+  return getProjectExpensesForGoal(monthId, goalIdx, goalLabel).reduce((a,x)=>a+num(x.amount),0);
 }
-function getProjectExpensesUpTo(monthId, goalIdx){
+function getProjectExpensesUpTo(monthId, goalIdx, goalLabel){
   const ms=months();
   const idx=ms.findIndex(m=>m.id===monthId);
   if(idx<0) return [];
+  const targetName=normProjName(goalLabel || ensureInvestmentGoals(monthId)[goalIdx]?.label);
   const res=[];
   for(let i=0;i<=idx;i++){
     const m=ms[i];
     const all=ensureProjectExpenses(m.id);
     all.forEach((it,realIdx)=>{
-      const gMatch=(it.goalIdx!==undefined && it.goalIdx!==null) ? Number(it.goalIdx)===Number(goalIdx) : Number(goalIdx)===0;
+      let gMatch=false;
+      if(targetName){
+        const expName=resolveExpenseGoalName(m.id, it);
+        gMatch=(expName && expName===targetName);
+      }else{
+        gMatch=(it.goalIdx!==undefined && it.goalIdx!==null) ? Number(it.goalIdx)===Number(goalIdx) : Number(goalIdx)===0;
+      }
       if(gMatch){
         res.push({monthId:m.id, monthLabel:m.label, realIdx, it});
       }
@@ -1043,14 +1069,21 @@ function getProjectExpensesUpTo(monthId, goalIdx){
   }
   return res;
 }
-function getProjectBudgetUpTo(monthId, goalIdx){
+function getProjectBudgetUpTo(monthId, goalIdx, goalLabel){
   const ms=months();
   const idx=ms.findIndex(m=>m.id===monthId);
   if(idx<0) return 0;
+  const targetName=normProjName(goalLabel || ensureInvestmentGoals(monthId)[goalIdx]?.label);
   let total=0;
   for(let i=0;i<=idx;i++){
-    const g=ensureInvestmentGoals(ms[i].id)[goalIdx];
-    if(g) total+=num(g.amount);
+    const gList=ensureInvestmentGoals(ms[i].id);
+    if(targetName){
+      gList.forEach(g=>{
+        if(normProjName(g.label)===targetName) total+=num(g.amount);
+      });
+    }else if(gList[goalIdx]){
+      total+=num(gList[goalIdx].amount);
+    }
   }
   return Math.round(total*100)/100;
 }
@@ -1480,15 +1513,15 @@ function suiviBudget(isForecast=false){
                 return `<div class="goal-section">
                   <div class="goal-list">
                     ${gItems.map((g,gidx)=>{
-                      const peList=getProjectExpensesUpTo(m.id,gidx);
+                      const peList=getProjectExpensesUpTo(m.id,gidx,g.label);
                       const peCnt=peList.length;
                       const spentUpTo=peList.reduce((a,x)=>a+num(x.it.amount),0);
                       return `<div class="goal-row">
                         <input type="text" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="label" value="${esc(g.label)}" placeholder="Projet (ex. Vacances)" title="Projet / Provision d'investissement">
                         <div class="goal-icons">
-                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">(-) ${fmt(spentUpTo)}</span>`:''}
-                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
-                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
+                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">- ${fmt(spentUpTo)}</span>`:''}
+                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" data-proj-label="${esc(g.label||'')}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
+                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" data-proj-label="${esc(g.label||'')}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
                         <div class="goal-amt-wrap">
                           <input type="number" class="goal-num" step="0.01" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="amount" value="${num(g.amount).toFixed(2)}" title="Montant Projet">
@@ -1498,20 +1531,20 @@ function suiviBudget(isForecast=false){
                       </div>`;
                     }).join('')}
                     ${carried.map(cp=>{
-                      const peList=getProjectExpensesUpTo(m.id, cp.srcGoalIdx);
+                      const peList=getProjectExpensesUpTo(m.id, cp.srcGoalIdx, cp.label);
                       const peCnt=peList.length;
                       const spentUpTo=peList.reduce((a,x)=>a+num(x.it.amount),0);
-                      const budgetUpTo=getProjectBudgetUpTo(m.id, cp.srcGoalIdx);
+                      const budgetUpTo=getProjectBudgetUpTo(m.id, cp.srcGoalIdx, cp.label);
                       const remaining=Math.round((budgetUpTo-spentUpTo)*100)/100;
                       return `<div class="goal-row">
                         <span class="goal-carry-lbl" title="Projet reporté depuis ${esc(monthLabel(cp.srcMonthId))}">↳ ${esc(cp.label)}</span>
                         <div class="goal-icons">
-                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">(-) ${fmt(spentUpTo)}</span>`:''}
-                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Imputer une dépense sur « ${esc(cp.label)} »" aria-label="Imputer une dépense projet">💸</button>
-                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Historique des dépenses « ${esc(cp.label)} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
+                          ${spentUpTo>0.004?`<span class="goal-spent-tag" title="Total des dépenses imputées jusqu'à cette période">- ${fmt(spentUpTo)}</span>`:''}
+                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" data-proj-label="${esc(cp.label||'')}" title="Imputer une dépense sur « ${esc(cp.label)} »" aria-label="Imputer une dépense projet">💸</button>
+                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" data-proj-label="${esc(cp.label||'')}" title="Historique des dépenses « ${esc(cp.label)} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
                         <div class="goal-amt-wrap">
-                          <span class="goal-rem-tag" title="Montant restant à imputer">${fmt(remaining)} (+)</span>
+                          <span class="goal-rem-tag" title="Montant restant à imputer">${fmt(remaining)} Dispo</span>
                         </div>
                         <span></span>
                       </div>`;
@@ -2289,8 +2322,8 @@ function wire(){
   document.querySelectorAll('[data-dbl-expense]').forEach(td=>td.addEventListener('dblclick',()=>addCategoryExpense(td.dataset.dblExpense,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-mutuelle]').forEach(el=>el.addEventListener('dblclick',()=>editMutuelle(el.dataset.dblMutuelle)));
   document.querySelectorAll('[data-dbl-proj-exp]').forEach(el=>el.addEventListener('dblclick',()=>openProjectExpensesModal(el.dataset.dblProjExp)));
-  document.querySelectorAll('[data-open-proj-exp]').forEach(el=>el.addEventListener('click',()=>openProjectExpensesModal(el.dataset.openProjExp, Number(el.dataset.projIdx||0))));
-  document.querySelectorAll('[data-open-proj-hist]').forEach(el=>el.addEventListener('click',()=>openProjectHistoryModal(el.dataset.openProjHist, Number(el.dataset.projIdx||0))));
+  document.querySelectorAll('[data-open-proj-exp]').forEach(el=>el.addEventListener('click',()=>openProjectExpensesModal(el.dataset.openProjExp, Number(el.dataset.projIdx||0), el.dataset.projLabel||'')));
+  document.querySelectorAll('[data-open-proj-hist]').forEach(el=>el.addEventListener('click',()=>openProjectHistoryModal(el.dataset.openProjHist, Number(el.dataset.projIdx||0), el.dataset.projLabel||'')));
   document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
   document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
@@ -2823,10 +2856,10 @@ function addTransfer(){
 }
 
 
-function openProjectExpensesModal(monthId, goalIdx=0){
+function openProjectExpensesModal(monthId, goalIdx=0, goalLabel=''){
   const targetId=monthId||selectedMonth;
   const gList=ensureInvestmentGoals(targetId);
-  const gName=(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
+  const gName=String(goalLabel||'').trim()||(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
   const draftRows=[{label:'',amount:0,date:nowDateTimeLocal().replace('T',' '),createdAt:new Date().toISOString()}];
   const renderRows=()=>{
     const total=draftRows.reduce((a,it)=>a+num(it.amount),0);
@@ -2872,7 +2905,7 @@ function openProjectExpensesModal(monthId, goalIdx=0){
       const list=ensureProjectExpenses(targetId);
       draftRows.forEach(it=>{
         if(Math.abs(num(it.amount))>0.004 || String(it.label||'').trim()!==''){
-          list.push({goalIdx,label:String(it.label||'').trim(),amount:Math.round(num(it.amount)*100)/100,date:it.date||nowDateTimeLocal().replace('T',' '),createdAt:it.createdAt||new Date().toISOString()});
+          list.push({goalIdx,goalLabel:gName,label:String(it.label||'').trim(),amount:Math.round(num(it.amount)*100)/100,date:it.date||nowDateTimeLocal().replace('T',' '),createdAt:it.createdAt||new Date().toISOString()});
         }
       });
       closeModal();
@@ -2888,12 +2921,12 @@ function openProjectExpensesModal(monthId, goalIdx=0){
   );
 }
 
-function openProjectHistoryModal(monthId, goalIdx=0){
+function openProjectHistoryModal(monthId, goalIdx=0, goalLabel=''){
   const targetId=monthId||selectedMonth;
   const gList=ensureInvestmentGoals(targetId);
-  const gName=(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
+  const gName=String(goalLabel||'').trim()||(gList[goalIdx]?.label||'').trim()||`Projet ${goalIdx+1}`;
   const renderHist=()=>{
-    const rows=getProjectExpensesUpTo(targetId, goalIdx);
+    const rows=getProjectExpensesUpTo(targetId, goalIdx, gName);
     let subtotal=0;
     return rows.length?`<table class="compact-table" style="min-width:100%;font-size:12px">
       <thead>
