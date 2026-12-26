@@ -918,6 +918,210 @@ input[type="number"]{
 <script>
 (()=>{'use strict';
 const KEY='monbudget.data.v1';
+
+/* === Synchronisation Cloud & Mémoire de source (iPhone / iPad / PC) === */
+const SYNC_CFG_KEY='monbudget.sync.cfg.v1';
+const IDB_NAME='monbudget.fsa.db';
+const IDB_STORE='handles';
+let syncCfg={
+  provider:'local', // 'local' | 'fsa' | 'gdrive' | 'onedrive'
+  fileName:'budget.json',
+  autoSync:true,
+  gdriveClientId:'',
+  gdriveToken:'',
+  gdriveFileId:'',
+  onedriveClientId:'',
+  onedriveToken:'',
+  onedriveItemId:'',
+  lastSyncAt:''
+};
+let fsaFileHandle=null;
+let syncInFlight=false;
+
+function loadSyncCfg(){
+  try{
+    const raw=localStorage.getItem(SYNC_CFG_KEY);
+    if(raw) syncCfg={...syncCfg,...JSON.parse(raw)};
+  }catch(e){}
+}
+function saveSyncCfg(){
+  try{localStorage.setItem(SYNC_CFG_KEY,JSON.stringify(syncCfg));}catch(e){}
+}
+function openHandleDB(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)) return reject(new Error('IndexedDB indisponible'));
+    const req=indexedDB.open(IDB_NAME,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(IDB_STORE);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function persistFsaHandle(handle){
+  fsaFileHandle=handle||null;
+  try{
+    const db=await openHandleDB();
+    const tx=db.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).put(handle,'current');
+  }catch(e){}
+}
+async function restoreFsaHandle(){
+  try{
+    const db=await openHandleDB();
+    const tx=db.transaction(IDB_STORE,'readonly');
+    const req=tx.objectStore(IDB_STORE).get('current');
+    req.onsuccess=()=>{ if(req.result) fsaFileHandle=req.result; };
+  }catch(e){}
+}
+function setStatusText(msg){
+  const el=$('#status');
+  if(el) el.textContent=msg;
+}
+function sourceSummaryLabel(){
+  const fn=syncCfg.fileName||'budget.json';
+  if(syncCfg.provider==='fsa') return `Fichier local direct (${fn})`;
+  if(syncCfg.provider==='gdrive') return `Google Drive (${fn})`;
+  if(syncCfg.provider==='onedrive') return `OneDrive (${fn})`;
+  return `Appareil / Fichiers (${fn})`;
+}
+async function writeToFsaHandle(payloadStr, askPermission=false){
+  if(!fsaFileHandle) return false;
+  try{
+    if(fsaFileHandle.queryPermission){
+      let perm=await fsaFileHandle.queryPermission({mode:'readwrite'});
+      if(perm!=='granted' && askPermission && fsaFileHandle.requestPermission){
+        perm=await fsaFileHandle.requestPermission({mode:'readwrite'});
+      }
+      if(perm!=='granted') return false;
+    }
+    const writable=await fsaFileHandle.createWritable();
+    await writable.write(payloadStr);
+    await writable.close();
+    syncCfg.lastSyncAt=new Date().toISOString();
+    saveSyncCfg();
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+async function uploadToGoogleDrive(payloadStr){
+  if(!syncCfg.gdriveToken || !syncCfg.gdriveFileId) return false;
+  const boundary='-------MonBudgetBoundary';
+  const metadata={name:syncCfg.fileName||'budget.json',mimeType:'application/json'};
+  const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payloadStr}\r\n--${boundary}--`;
+  const res=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(syncCfg.gdriveFileId)}?uploadType=multipart`,{
+    method:'PATCH',
+    headers:{'Authorization':'Bearer '+syncCfg.gdriveToken,'Content-Type':`multipart/related; boundary=${boundary}`},
+    body
+  });
+  if(!res.ok) throw new Error('Google Drive HTTP '+res.status);
+  syncCfg.lastSyncAt=new Date().toISOString();
+  saveSyncCfg();
+  return true;
+}
+async function uploadToOneDrive(payloadStr){
+  if(!syncCfg.onedriveToken || !syncCfg.onedriveItemId) return false;
+  const res=await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(syncCfg.onedriveItemId)}/content`,{
+    method:'PUT',
+    headers:{'Authorization':'Bearer '+syncCfg.onedriveToken,'Content-Type':'application/json'},
+    body:payloadStr
+  });
+  if(!res.ok) throw new Error('OneDrive HTTP '+res.status);
+  syncCfg.lastSyncAt=new Date().toISOString();
+  saveSyncCfg();
+  return true;
+}
+async function syncNow(forcePrompt=false){
+  if(!data || syncInFlight) return;
+  syncInFlight=true;
+  const payloadStr=JSON.stringify(data,null,2);
+  try{
+    if(syncCfg.provider==='fsa' && fsaFileHandle){
+      const ok=await writeToFsaHandle(payloadStr, forcePrompt);
+      if(ok){
+        setStatusText(`Synchro directe OK · ${sourceSummaryLabel()} · `+new Date().toLocaleTimeString('fr-FR'));
+        syncInFlight=false;
+        return true;
+      }
+    }
+    if(syncCfg.provider==='gdrive' && syncCfg.gdriveToken && syncCfg.gdriveFileId){
+      await uploadToGoogleDrive(payloadStr);
+      setStatusText(`Synchro Google Drive OK · ${syncCfg.fileName} · `+new Date().toLocaleTimeString('fr-FR'));
+      syncInFlight=false;
+      return true;
+    }
+    if(syncCfg.provider==='onedrive' && syncCfg.onedriveToken && syncCfg.onedriveItemId){
+      await uploadToOneDrive(payloadStr);
+      setStatusText(`Synchro OneDrive OK · ${syncCfg.fileName} · `+new Date().toLocaleTimeString('fr-FR'));
+      syncInFlight=false;
+      return true;
+    }
+  }catch(err){
+    setStatusText(`Local OK (synchro cloud à vérifier : ${err.message})`);
+  }
+  syncInFlight=false;
+  return false;
+}
+function connectGoogleDriveOAuth(){
+  const cid=(syncCfg.gdriveClientId||'').trim();
+  if(!cid){alert('Renseignez d’abord votre Client ID Google Drive dans Paramètres.');return;}
+  const redirectUri=window.location.href.split('#')[0].split('?')[0];
+  const scope=encodeURIComponent('https://www.googleapis.com/auth/drive.file');
+  const url=`https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&state=gdrive`;
+  window.open(url,'_blank','noopener');
+}
+function connectOneDriveOAuth(){
+  const cid=(syncCfg.onedriveClientId||'').trim();
+  if(!cid){alert('Renseignez d’abord votre Client ID OneDrive dans Paramètres.');return;}
+  const redirectUri=window.location.href.split('#')[0].split('?')[0];
+  const scope=encodeURIComponent('Files.ReadWrite');
+  const url=`https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&state=onedrive`;
+  window.open(url,'_blank','noopener');
+}
+function consumeOAuthHashToken(){
+  const h=window.location.hash||'';
+  if(!h.includes('access_token=')) return;
+  const params=new URLSearchParams(h.slice(1));
+  const tok=params.get('access_token');
+  const st=params.get('state');
+  if(!tok) return;
+  if(st==='gdrive'){
+    syncCfg.gdriveToken=tok;
+    syncCfg.provider='gdrive';
+    saveSyncCfg();
+    setStatusText('Google Drive connecté pour cette session.');
+  }else if(st==='onedrive'){
+    syncCfg.onedriveToken=tok;
+    syncCfg.provider='onedrive';
+    saveSyncCfg();
+    setStatusText('OneDrive connecté pour cette session.');
+  }
+  history.replaceState(null,'',window.location.pathname+window.location.search);
+}
+async function applyImportedJsonText(text, fileName, provider){
+  const parsed=JSON.parse(text);
+  if(!parsed.months||!parsed.categories||!parsed.salaryParameters) throw Error('Structure JSON MonBudget non reconnue');
+  data=parsed;
+  ensureStableCodes();
+  if(data.extraIncomes && typeof data.extraIncomes==='object'){
+    Object.keys(data.extraIncomes).forEach(mid=>{
+      if(Array.isArray(data.extraIncomes[mid])){
+        data.extraIncomes[mid].forEach(it=>{
+          const lbl=String(it.label||'').trim().toLowerCase();
+          if(lbl==='bienpreter.com') it.qty=1;
+          else if(lbl==='repas midi' && num(it.amount)===0) it.amount=8.00;
+          else if(lbl==='admission cantine' && num(it.amount)===0) it.amount=4.00;
+        });
+      }
+    });
+  }
+  if(fileName) syncCfg.fileName=fileName;
+  if(provider) syncCfg.provider=provider;
+  saveSyncCfg();
+  selectedMonth=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||'2026-01');
+  save();
+  render();
+}
+
 const now=new Date();
 const currentMonthId=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 let data=null,tab='budget',selectedMonth=currentMonthId;
@@ -992,7 +1196,7 @@ function nextCategoryCode(){
 const catCode=(c,ci)=>c?.code||String((ci+1)*10).padStart(3,'0');
 const subCode=(c,p,si)=>p?.code||`${catCode(c,0)}-${String(si+1).padStart(2,'0')}`;
 
-const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Modifications enregistrées sur cet appareil · '+new Date().toLocaleString('fr-FR')}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
+const save=()=>{if(!data)return;data.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));$('#status').textContent='Enregistré en local ('+sourceSummaryLabel()+') · '+new Date().toLocaleString('fr-FR');if(syncCfg.autoSync)syncNow(false);}catch(e){$('#status').textContent='Stockage local indisponible ou saturé. Exportez votre sauvegarde.'}};
 function salaryFor(id){return data.salaryParameters.monthly[id]||{}}
 function provisionsTotal(id){return data.categories.reduce((a,c)=>a+num(c.monthlyProvisions[id]),0)}
 const DEFAULT_EXTRA_INCOMES=[
@@ -1887,6 +2091,25 @@ function settings(){
       <label>Coefficient imposable (%)<input id="taxCoef" type="number" step="0.0001" value="${num(data.salaryParameters.taxableCoefficient)*100}"></label>
     </div>
     <p><button class="primary" id="saveSalary">Appliquer à partir de ce mois</button></p>
+  </section>
+  <section class="section card">
+    <h3>Synchronisation &amp; Source mémorisée (iPhone / iPad / PC)</h3>
+    <p class="muted">Source active : <strong>${esc(sourceSummaryLabel())}</strong> · Dernière synchro : <strong>${esc(syncCfg.lastSyncAt?new Date(syncCfg.lastSyncAt).toLocaleString('fr-FR'):'Jamais')}</strong></p>
+    <div class="formgrid">
+      <label style="grid-column:1 / -1">
+        <span><input type="checkbox" id="syncAutoChk" ${syncCfg.autoSync?'checked':''}> Synchroniser automatiquement à chaque modification (PC fichier direct / Drive / OneDrive)</span>
+      </label>
+      <label>Client ID Google Drive (optionnel)<input id="gdriveClientIdInput" value="${esc(syncCfg.gdriveClientId||'')}" placeholder="xxxx.apps.googleusercontent.com"></label>
+      <label>ID fichier Google Drive<input id="gdriveFileIdInput" value="${esc(syncCfg.gdriveFileId||'')}" placeholder="ID du fichier JSON"></label>
+      <label>Client ID OneDrive (optionnel)<input id="onedriveClientIdInput" value="${esc(syncCfg.onedriveClientId||'')}" placeholder="UUID application Azure"></label>
+      <label>ID élément OneDrive<input id="onedriveItemIdInput" value="${esc(syncCfg.onedriveItemId||'')}" placeholder="ID item JSON"></label>
+    </div>
+    <p style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" id="saveSyncCfgBtn">Enregistrer la config</button>
+      <button class="soft" id="connectGDriveBtn">Connecter Google Drive</button>
+      <button class="soft" id="connectOneDriveBtn">Connecter OneDrive</button>
+      <button class="pastel-teal-btn" id="syncNowBtn">Synchroniser maintenant</button>
+    </p>
   </section>`;
 }
 
@@ -2122,37 +2345,54 @@ function getBackupFilename(){
 function openExportModal(){
   if(!data){alert('Importez d’abord une sauvegarde JSON.');return}
   save();
-  const fname=getBackupFilename();
+  const fname=syncCfg.fileName||getBackupFilename();
+  const lastSync=syncCfg.lastSyncAt?new Date(syncCfg.lastSyncAt).toLocaleString('fr-FR'):'Jamais';
   openModal(
     'Sauvegarder le budget',
-    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Choisissez où enregistrer <strong>${esc(fname)}</strong> :</p>
+    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Source mémorisée : <strong>${esc(sourceSummaryLabel())}</strong><br>Dernière synchro directe : <strong>${esc(lastSync)}</strong></p>
     <div class="cloud-grid">
+      <button type="button" class="cloud-opt" id="saveDirectOpt">
+        <span>⚡</span>
+        <span>Synchroniser directement sur la source mémorisée<span class="c-sub">Écrit dans le fichier lié (PC) ou via API Google Drive / OneDrive</span></span>
+      </button>
       <button type="button" class="cloud-opt" id="saveLocalOpt">
         <span>💻</span>
-        <span>Télécharger sur l'appareil<span class="c-sub">Enregistre le fichier JSON dans vos téléchargements</span></span>
+        <span>Télécharger / Partager une copie JSON<span class="c-sub">Fichier : ${esc(fname)}</span></span>
       </button>
       <button type="button" class="cloud-opt" id="saveGDriveOpt">
         <span>▲</span>
-        <span>Google Drive<span class="c-sub">Télécharge la sauvegarde et ouvre Google Drive pour la déposer</span></span>
+        <span>Google Drive (ouvrir / déposer)<span class="c-sub">Télécharge la copie et ouvre Google Drive</span></span>
       </button>
       <button type="button" class="cloud-opt" id="saveOneDriveOpt">
         <span>☁</span>
-        <span>OneDrive<span class="c-sub">Télécharge la sauvegarde et ouvre OneDrive pour la déposer</span></span>
+        <span>OneDrive (ouvrir / déposer)<span class="c-sub">Télécharge la copie et ouvre OneDrive</span></span>
       </button>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Fermer</button>`,
     ()=>{
       $('#cancelModalBtn').onclick=closeModal;
+      $('#saveDirectOpt').onclick=async()=>{
+        const ok=await syncNow(true);
+        if(!ok){
+          download(data,fname,'application/json');
+          setStatusText('Copie JSON générée (sur iPhone/iPad, utilisez Partager → Enregistrer dans Fichiers / Drive / OneDrive).');
+        }
+        closeModal();
+      };
       $('#saveLocalOpt').onclick=()=>{
         download(data,fname,'application/json');
         closeModal();
       };
       $('#saveGDriveOpt').onclick=()=>{
+        syncCfg.provider='gdrive';
+        saveSyncCfg();
         download(data,fname,'application/json');
         window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
         closeModal();
       };
       $('#saveOneDriveOpt').onclick=()=>{
+        syncCfg.provider='onedrive';
+        saveSyncCfg();
         download(data,fname,'application/json');
         window.open('https://onedrive.live.com/','_blank','noopener');
         closeModal();
@@ -2164,33 +2404,80 @@ function openExportModal(){
 function openImportModal(){
   openModal(
     'Importer une sauvegarde',
-    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Sélectionnez la source de votre fichier de sauvegarde JSON :</p>
+    `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Choisissez votre fichier JSON (sur iPhone/iPad, l’app <strong>Fichiers</strong> donne accès aux apps <strong>Google Drive</strong> et <strong>OneDrive</strong> déjà installées) :</p>
     <div class="cloud-grid">
-      <button type="button" class="cloud-opt" id="impLocalOpt">
-        <span>💻</span>
-        <span>Depuis l'appareil / Dossier synchronisé<span class="c-sub">Ouvre l'explorateur de fichiers (local, Google Drive ou OneDrive synchronisés)</span></span>
+      <button type="button" class="cloud-opt" id="impFilesOpt">
+        <span>📱</span>
+        <span>Appareil / Fichiers (iPhone, iPad, Drive, OneDrive)<span class="c-sub">Ouvre le sélecteur de fichiers (ou l’accès direct PC si disponible)</span></span>
       </button>
-      <button type="button" class="cloud-opt" id="impGDriveOpt">
+      <button type="button" class="cloud-opt" id="impGDriveApiOpt">
         <span>▲</span>
-        <span>Google Drive (web)<span class="c-sub">Ouvre Google Drive pour télécharger votre sauvegarde</span></span>
+        <span>Google Drive (ID fichier / Connexion auto)<span class="c-sub">Télécharge et lie le fichier Google Drive pour mise à jour directe</span></span>
       </button>
-      <button type="button" class="cloud-opt" id="impOneDriveOpt">
+      <button type="button" class="cloud-opt" id="impOneDriveApiOpt">
         <span>☁</span>
-        <span>OneDrive (web)<span class="c-sub">Ouvre OneDrive pour télécharger votre sauvegarde</span></span>
+        <span>OneDrive (ID élément / Connexion auto)<span class="c-sub">Télécharge et lie l’élément OneDrive pour mise à jour directe</span></span>
       </button>
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Fermer</button>`,
     ()=>{
       $('#cancelModalBtn').onclick=closeModal;
-      $('#impLocalOpt').onclick=()=>{
+      $('#impFilesOpt').onclick=async()=>{
         closeModal();
+        if(window.showOpenFilePicker){
+          try{
+            const [handle]=await window.showOpenFilePicker({types:[{description:'Sauvegarde JSON',accept:{'application/json':['.json']}}]});
+            if(handle){
+              await persistFsaHandle(handle);
+              const file=await handle.getFile();
+              await applyImportedJsonText(await file.text(), file.name, 'fsa');
+              return;
+            }
+          }catch(e){
+            if(e && e.name==='AbortError') return;
+          }
+        }
         $('#fileInput').click();
       };
-      $('#impGDriveOpt').onclick=()=>{
-        window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
+      $('#impGDriveApiOpt').onclick=async()=>{
+        if(!syncCfg.gdriveToken){
+          connectGoogleDriveOAuth();
+          return;
+        }
+        const fid=prompt('ID du fichier Google Drive (ex. 1AbC...):', syncCfg.gdriveFileId||'');
+        if(!fid) return;
+        syncCfg.gdriveFileId=fid.trim();
+        syncCfg.provider='gdrive';
+        saveSyncCfg();
+        try{
+          const res=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(syncCfg.gdriveFileId)}?alt=media`,{
+            headers:{'Authorization':'Bearer '+syncCfg.gdriveToken}
+          });
+          if(!res.ok) throw new Error('HTTP '+res.status);
+          const txt=await res.text();
+          await applyImportedJsonText(txt, syncCfg.fileName||'budget.json', 'gdrive');
+          closeModal();
+        }catch(err){alert('Import Google Drive impossible : '+err.message);}
       };
-      $('#impOneDriveOpt').onclick=()=>{
-        window.open('https://onedrive.live.com/','_blank','noopener');
+      $('#impOneDriveApiOpt').onclick=async()=>{
+        if(!syncCfg.onedriveToken){
+          connectOneDriveOAuth();
+          return;
+        }
+        const iid=prompt('ID de l’élément OneDrive :', syncCfg.onedriveItemId||'');
+        if(!iid) return;
+        syncCfg.onedriveItemId=iid.trim();
+        syncCfg.provider='onedrive';
+        saveSyncCfg();
+        try{
+          const res=await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(syncCfg.onedriveItemId)}/content`,{
+            headers:{'Authorization':'Bearer '+syncCfg.onedriveToken}
+          });
+          if(!res.ok) throw new Error('HTTP '+res.status);
+          const txt=await res.text();
+          await applyImportedJsonText(txt, syncCfg.fileName||'budget.json', 'onedrive');
+          closeModal();
+        }catch(err){alert('Import OneDrive impossible : '+err.message);}
       };
     }
   );
@@ -2523,6 +2810,28 @@ function wire(){
 
   document.querySelectorAll('[data-add-expense]').forEach(b=>b.addEventListener('click',()=>addCategoryExpense(b.dataset.addExpense)));
   $('#saveSalary')?.addEventListener('click',saveSalary);
+  $('#saveSyncCfgBtn')?.addEventListener('click',()=>{
+    syncCfg.autoSync=!!$('#syncAutoChk')?.checked;
+    syncCfg.gdriveClientId=($('#gdriveClientIdInput')?.value||'').trim();
+    syncCfg.gdriveFileId=($('#gdriveFileIdInput')?.value||'').trim();
+    syncCfg.onedriveClientId=($('#onedriveClientIdInput')?.value||'').trim();
+    syncCfg.onedriveItemId=($('#onedriveItemIdInput')?.value||'').trim();
+    if(syncCfg.gdriveFileId && syncCfg.gdriveToken) syncCfg.provider='gdrive';
+    else if(syncCfg.onedriveItemId && syncCfg.onedriveToken) syncCfg.provider='onedrive';
+    saveSyncCfg();
+    setStatusText('Configuration de synchronisation enregistrée.');
+  });
+  $('#connectGDriveBtn')?.addEventListener('click',()=>{
+    syncCfg.gdriveClientId=($('#gdriveClientIdInput')?.value||'').trim();
+    saveSyncCfg();
+    connectGoogleDriveOAuth();
+  });
+  $('#connectOneDriveBtn')?.addEventListener('click',()=>{
+    syncCfg.onedriveClientId=($('#onedriveClientIdInput')?.value||'').trim();
+    saveSyncCfg();
+    connectOneDriveOAuth();
+  });
+  $('#syncNowBtn')?.addEventListener('click',()=>syncNow(true));
 }
 
 function syncCategoryProvision(c,mid){
@@ -3159,25 +3468,7 @@ $('#importBtn').onclick=openImportModal;
 $('#fileInput').onchange=async e=>{
   let file=e.target.files[0];if(!file)return;
   try{
-    let parsed=JSON.parse(await file.text());
-    if(!parsed.months||!parsed.categories||!parsed.salaryParameters)throw Error('Structure JSON MonBudget non reconnue');
-    data=parsed;
-    ensureStableCodes();
-    if(data.extraIncomes && typeof data.extraIncomes==='object'){
-      Object.keys(data.extraIncomes).forEach(mid=>{
-        if(Array.isArray(data.extraIncomes[mid])){
-          data.extraIncomes[mid].forEach(it=>{
-            const lbl=String(it.label||'').trim().toLowerCase();
-            if(lbl==='bienpreter.com') it.qty=1;
-            else if(lbl==='repas midi' && num(it.amount)===0) it.amount=8.00;
-            else if(lbl==='admission cantine' && num(it.amount)===0) it.amount=4.00;
-          });
-        }
-      });
-    }
-    selectedMonth=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||'2026-01');
-    save();
-    render();
+    await applyImportedJsonText(await file.text(), file.name, 'local');
   }catch(err){alert('Import impossible : '+err.message)}
   e.target.value='';
 };
@@ -3187,6 +3478,9 @@ const isIpadDevice=/iPad/i.test(navigator.userAgent) || (navigator.platform==='M
 if(isIpadDevice) document.body.classList.add('is-ipad');
 const isMobileDevice=window.matchMedia('(max-width:768px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(isMobileDevice) tab='quick';
+loadSyncCfg();
+consumeOAuthHashToken();
+restoreFsaHandle();
 try{
   let cached=localStorage.getItem(KEY);
   if(cached){
