@@ -940,11 +940,17 @@ function computeSoldeMap(){
   const ms=months();
   let carry=0;
   for(const m of ms){
+    const goals=investmentGoalsTotal(m.id);
     const withoutGoals=Math.round((netSalary(m.id)+extraIncomeTotal(m.id)-provisionsTotal(m.id))*100)/100;
-    const raw=withoutGoals-investmentGoalsTotal(m.id);
-    const total=Math.round((raw+carry)*100)/100;
-    map[m.id]={withoutGoals,raw:Math.round(raw*100)/100,carryIn:Math.round(carry*100)/100,solde:total};
-    carry=total<0?total:0;
+    const rawWithGoals=Math.round((withoutGoals-goals)*100)/100;
+    const hasProjectImpact=(Math.abs(goals)>0.004) || (Math.abs(carry)>0.004);
+    const total=hasProjectImpact ? Math.round((rawWithGoals+carry)*100)/100 : rawWithGoals;
+    map[m.id]={withoutGoals,raw:rawWithGoals,carryIn:Math.round(carry*100)/100,solde:total};
+    if(Math.abs(goals)>0.004 || Math.abs(carry)>0.004){
+      carry=total<0?total:0;
+    }else{
+      carry=0;
+    }
   }
   return map;
 }
@@ -1362,9 +1368,12 @@ function suiviBudget(isForecast=false){
                 <span class="k-lbl">Solde</span>
                 <span class="k-val neg">-${fmt(Math.abs(pasVal))}</span>
                 <span class="k-val neg cumul-dbl" data-dbl-mutuelle="${esc(m.id)}" title="Double-cliquez pour modifier la Mutuelle">-${fmt(Math.abs(mutVal))}</span>
-                <div style="display:flex;flex-direction:column;gap:1px;align-items:center">
+                <div style="display:flex;flex-direction:column;gap:2px;align-items:flex-end;font-variant-numeric:tabular-nums">
                   <span class="k-val ${soldeNoGoal>0.004?'pos':soldeNoGoal<-0.004?'neg':''}" title="Solde hors projets (sans report)">${fmt(soldeNoGoal)}</span>
-                  <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}" title="Solde avec projets (reporté si négatif)">${fmt(soldeVal)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px">
+                    <span class="k-val ${soldeVal>0.004?'pos':soldeVal<-0.004?'neg':''}" title="Solde avec projets (reporté si négatif)">${fmt(soldeVal)}</span>
+                    <span class="muted" style="font-size:9.5px;font-weight:600">(Prj)</span>
+                  </span>
                 </div>
               </div>
             </th>`;
