@@ -290,7 +290,7 @@ th.extra-income-hdr.is-actual-current{
 .ei-list{display:grid;gap:3px}
 .ei-row{
   display:grid;
-  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:3px;
   align-items:center;
   width:100%;
@@ -327,7 +327,7 @@ th.extra-income-hdr.is-actual-current{
 }
 .ei-footer{
   display:grid;
-  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:3px;
   align-items:center;
   width:100%;
@@ -376,17 +376,45 @@ th.extra-income-hdr.is-actual-current{
 .goal-list:empty{display:none}
 .goal-row{
   display:grid;
-  grid-template-columns:minmax(90px,1fr) 72px auto 18px 18px 18px;
-  gap:2px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
+  gap:3px;
   align-items:center;
   width:100%;
   font-variant-numeric:tabular-nums;
+}
+.goal-icons{
+  grid-column:2 / 4;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:3px;
+}
+.goal-amt-wrap{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:2px;
+  width:100%;
+}
+.goal-amt-wrap input.goal-num{
+  width:100%;
+  text-align:right;
+  padding:2px 3px;
+}
+.goal-carry-lbl{
+  font-size:10.5px;
+  color:var(--lav-ink);
+  font-style:italic;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding:2px 4px;
 }
 .goal-cur{
   font-size:10.5px;
   font-weight:600;
   color:var(--ink);
-  margin-left:1px;
+  white-space:nowrap;
 }
 .goal-icon-btn{
   padding:0!important;
@@ -438,7 +466,7 @@ th.extra-income-hdr.is-actual-current{
 }
 .goal-footer{
   display:grid;
-  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:3px;
   align-items:center;
   width:100%;
@@ -493,7 +521,7 @@ th.extra-income-hdr.is-actual-current{
 }
 .forecast-table .goal-row,
 .forecast-table .goal-footer{
-  grid-template-columns:minmax(78px,1fr) 62px 58px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:2px;
 }
 .forecast-table .goal-row input{
@@ -782,11 +810,11 @@ input[type="number"]{
   padding-right:4px;
 }
 .forecast-table .ei-row{
-  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:2px;
 }
 .forecast-table .ei-footer{
-  grid-template-columns:minmax(90px,1fr) 28px 66px 56px 18px;
+  grid-template-columns:minmax(84px,1fr) 28px 54px 72px 18px;
   gap:2px;
 }
 .forecast-table .ei-row input{
@@ -867,7 +895,7 @@ function nowDateTimeLocal(){
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 const $=s=>document.querySelector(s);
-const fmt=n=>{const v=Number(n)||0;return new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+'€';};
+const fmt=n=>{const v=Number(n)||0;return new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+' €';};
 const num=n=>Number(n)||0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const monthLabel=id=>data?.months.find(m=>m.id===id)?.label||id;
@@ -983,6 +1011,26 @@ function getProjectExpensesForGoal(monthId, goalIdx){
 }
 function projectExpensesTotalForGoal(monthId, goalIdx){
   return getProjectExpensesForGoal(monthId, goalIdx).reduce((a,x)=>a+num(x.amount),0);
+}
+function getCarriedProjects(monthId){
+  const ms=months();
+  const idx=ms.findIndex(m=>m.id===monthId);
+  if(idx<=0) return [];
+  const res=[];
+  const seenLabels=new Set(ensureInvestmentGoals(monthId).map(g=>String(g.label||'').trim().toLowerCase()).filter(Boolean));
+  for(let i=0;i<idx;i++){
+    const mId=ms[i].id;
+    const list=ensureInvestmentGoals(mId);
+    list.forEach((g,gidx)=>{
+      const lbl=String(g.label||'').trim()||`Projet ${gidx+1}`;
+      const key=lbl.toLowerCase();
+      if(!seenLabels.has(key)){
+        seenLabels.add(key);
+        res.push({label:lbl, srcMonthId:mId, srcGoalIdx:gidx});
+      }
+    });
+  }
+  return res;
 }
 function projectExpensesTotal(monthId){
   const list=ensureProjectExpenses(monthId);
@@ -1385,17 +1433,37 @@ function suiviBudget(isForecast=false){
               ${(()=>{
                 const gItems=ensureInvestmentGoals(m.id);
                 const gSum=investmentGoalsTotal(m.id);
+                const soldeVal=(computeSoldeMap()[m.id]?.solde)||0;
+                const carried=Math.abs(soldeVal)>0.004 ? getCarriedProjects(m.id) : [];
                 return `<div class="goal-section">
                   <div class="goal-list">
                     ${gItems.map((g,gidx)=>{
                       const peCnt=getProjectExpensesForGoal(m.id,gidx).length;
                       return `<div class="goal-row">
                         <input type="text" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="label" value="${esc(g.label)}" placeholder="Projet (ex. Vacances)" title="Projet / Provision d'investissement">
-                        <input type="number" class="goal-num" step="0.01" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="amount" value="${num(g.amount).toFixed(2)}" title="Montant Projet">
-                        <span class="goal-cur">€</span>
-                        <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
-                        <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
+                        <div class="goal-icons">
+                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
+                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
+                        </div>
+                        <div class="goal-amt-wrap">
+                          <input type="number" class="goal-num" step="0.01" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="amount" value="${num(g.amount).toFixed(2)}" title="Montant Projet">
+                          <span class="goal-cur">€</span>
+                        </div>
                         <button type="button" class="goal-del" data-goal-del="${esc(m.id)}" data-goal-idx="${gidx}" title="Supprimer le projet">×</button>
+                      </div>`;
+                    }).join('')}
+                    ${carried.map(cp=>{
+                      const peCnt=getProjectExpensesForGoal(m.id, cp.srcGoalIdx).length;
+                      return `<div class="goal-row">
+                        <span class="goal-carry-lbl" title="Projet reporté depuis ${esc(monthLabel(cp.srcMonthId))}">↳ ${esc(cp.label)}</span>
+                        <div class="goal-icons">
+                          <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Imputer une dépense sur « ${esc(cp.label)} »" aria-label="Imputer une dépense projet">💸</button>
+                          <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" title="Historique des dépenses « ${esc(cp.label)} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
+                        </div>
+                        <div class="goal-amt-wrap">
+                          <span class="muted" style="font-size:10px">—</span>
+                        </div>
+                        <span></span>
                       </div>`;
                     }).join('')}
                   </div>
