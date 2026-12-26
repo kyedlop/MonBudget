@@ -1136,7 +1136,23 @@ function getCarriedProjects(monthId){
 }
 function projectExpensesTotal(monthId){
   const list=ensureProjectExpenses(monthId);
-  return list.reduce((a,x)=>a+num(x.amount),0);
+  const activeLabels=new Set();
+  ensureInvestmentGoals(monthId).forEach(g=>{
+    const n=normProjName(g.label);
+    if(n) activeLabels.add(n);
+  });
+  getCarriedProjects(monthId).forEach(cp=>{
+    const n=normProjName(cp.label);
+    if(n) activeLabels.add(n);
+  });
+  // Ne comptabiliser que les dépenses rattachées à un projet existant sur la période (ou reporté).
+  // Les éventuelles dépenses orphelines (projet supprimé ou mal rattaché) sont ignorées du solde (Prj).
+  return list.reduce((a,x)=>{
+    const expName=resolveExpenseGoalName(monthId, x);
+    if(expName && activeLabels.size>0 && !activeLabels.has(expName)) return a;
+    if(!expName && activeLabels.size===0) return a;
+    return a+num(x.amount);
+  },0);
 }
 function computeSoldeMap(){
   const map={};
@@ -2463,7 +2479,18 @@ function wire(){
   document.querySelectorAll('[data-goal-del]').forEach(btn=>btn.addEventListener('click',()=>{
     const mid=btn.dataset.goalDel, idx=Number(btn.dataset.goalIdx);
     const list=ensureInvestmentGoals(mid);
+    const removed=list[idx];
+    const removedName=normProjName(removed?.label);
     list.splice(idx,1);
+    // Si le projet est supprimé, nettoyer les dépenses projet qui lui étaient exclusivement rattachées sur cette période
+    if(data.projectExpenses && Array.isArray(data.projectExpenses[mid])){
+      data.projectExpenses[mid]=data.projectExpenses[mid].filter(it=>{
+        const expName=normProjName(it.goalLabel);
+        if(removedName && expName) return expName!==removedName;
+        if(!expName && it.goalIdx!==undefined && Number(it.goalIdx)===idx) return false;
+        return true;
+      });
+    }
     save();
     render();
   }));
