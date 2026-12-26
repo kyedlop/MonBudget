@@ -403,8 +403,8 @@ th.extra-income-hdr.is-actual-current{
   justify-content:flex-end;
   width:100%;
   font-size:10px;
-  color:var(--green-ink);
-  font-weight:600;
+  color:#94a3b8;
+  font-weight:500;
   white-space:nowrap;
   font-variant-numeric:tabular-nums;
 }
@@ -416,8 +416,8 @@ th.extra-income-hdr.is-actual-current{
 .goal-rem-sfx{
   margin-left:3px;
   font-size:9.5px;
-  color:var(--green-ink);
-  font-weight:700;
+  color:#94a3b8;
+  font-weight:400;
   white-space:nowrap;
 }
 .goal-amt-wrap{
@@ -1790,14 +1790,34 @@ function quickAccess(){
 
 function openQuickExpenseModal(){
   const curId=months().some(m=>m.id===currentMonthId)?currentMonthId:(months()[0]?.id||selectedMonth);
-  const opts=getSortedCategories(data.categories).map((c,ci)=>{
-    return `<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name||'')}</option>`;
-  }).join('');
+  const variants=Array.isArray(data.filterVariants)?data.filterVariants:[];
+  let selectedVarName='';
+  if(variants.length>0){
+    const activeMatch=activeVariantName && variants.find(v=>v.name===activeVariantName);
+    selectedVarName=activeMatch ? activeMatch.name : variants[0].name;
+  }
+  const buildCatOpts=(varName)=>{
+    let list=getSortedCategories(data.categories);
+    if(varName){
+      const v=variants.find(x=>x.name===varName);
+      if(v){
+        const hSet=new Set(v.hiddenCatIds||[]);
+        list=list.filter(c=>!hSet.has(c.id));
+      }
+    }
+    if(!list.length) return '<option value="">Aucun poste dans cette variante</option>';
+    return list.map((c,ci)=>`<option value="${c.id}">${esc(catCode(c,ci))} - ${esc(c.name||'')}</option>`).join('');
+  };
+  const varOpts=`<option value="" ${!selectedVarName?'selected':''}>Tous les postes</option>`+
+    variants.map(v=>`<option value="${esc(v.name)}" ${selectedVarName===v.name?'selected':''}>${esc(v.name)}</option>`).join('');
   openModal(
     `Nouvelle dépense · ${esc(monthLabel(curId))}`,
     `<div class="formgrid">
+      ${variants.length?`<label style="grid-column:1 / -1">Variante
+        <select id="quickVariantSelect">${varOpts}</select>
+      </label>`:''}
       <label style="grid-column:1 / -1">Poste de dépense
-        <select id="quickCatSelect">${opts}</select>
+        <select id="quickCatSelect">${buildCatOpts(selectedVarName)}</select>
       </label>
       <label>Montant (€)
         <input id="quickAmount" type="number" step="0.01" placeholder="0,00">
@@ -1808,6 +1828,12 @@ function openQuickExpenseModal(){
     </div>`,
     `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="confirmQuickExpense">Enregistrer</button>`,
     ()=>{
+      const vSel=$('#quickVariantSelect');
+      if(vSel){
+        vSel.addEventListener('change',()=>{
+          $('#quickCatSelect').innerHTML=buildCatOpts(vSel.value);
+        });
+      }
       $('#quickAmount').focus();
       $('#cancelModalBtn').onclick=closeModal;
       $('#confirmQuickExpense').onclick=()=>{
@@ -2974,6 +3000,15 @@ function openProjectExpensesModal(monthId, goalIdx=0, goalLabel=''){
     bind();
     $('#cancelModalBtn').onclick=closeModal;
     $('#savePeBtn').onclick=()=>{
+      // Synchroniser les valeurs actuellement saisies dans les champs (utile lors de l'appui sur ENTREE)
+      body.querySelectorAll('[data-pe-label]').forEach(inp=>{
+        const r=draftRows[Number(inp.dataset.peLabel)];
+        if(r) r.label=inp.value;
+      });
+      body.querySelectorAll('[data-pe-amount]').forEach(inp=>{
+        const r=draftRows[Number(inp.dataset.peAmount)];
+        if(r) r.amount=Math.round((Number(String(inp.value).replace(',','.'))||0)*100)/100;
+      });
       const list=ensureProjectExpenses(targetId);
       draftRows.forEach(it=>{
         if(Math.abs(num(it.amount))>0.004 || String(it.label||'').trim()!==''){
