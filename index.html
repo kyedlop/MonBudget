@@ -178,7 +178,7 @@ th.month-group.is-selected{
 /* Ligne d'indicateurs PAS, Mutuelle, Solde */
 th.kpi-hdr{
   background:#f8faff;
-  padding:4px 6px;
+  padding:1px 6px 4px;
   font-size:11px;
   font-weight:500;
   color:#475569;
@@ -275,11 +275,12 @@ th.top-kpi-hdr.is-actual-current{
 /* Lignes d'entrées d'argent supplémentaires (entre Dispo/Planifié et PAS/Mutuelle/Solde) */
 th.extra-income-hdr{
   background:#f8faff;
-  padding:4px 6px 2px;
+  padding:4px 6px 0;
   font-size:11px;
   font-weight:400;
   color:#334155;
   border-left:2px solid #dfe6f3;
+  border-bottom:0;
   vertical-align:top;
 }
 th.extra-income-hdr.is-actual-current{
@@ -937,21 +938,36 @@ function investmentGoalsTotal(monthId){
   const list=ensureInvestmentGoals(monthId);
   return list.reduce((a,x)=>a+num(x.amount),0);
 }
+function ensureProjectExpenses(monthId){
+  if(!data) return [];
+  data.projectExpenses=data.projectExpenses||{};
+  if(!Array.isArray(data.projectExpenses[monthId])){
+    data.projectExpenses[monthId]=[];
+  }
+  return data.projectExpenses[monthId];
+}
+function projectExpensesTotal(monthId){
+  const list=ensureProjectExpenses(monthId);
+  return list.reduce((a,x)=>a+num(x.amount),0);
+}
 function computeSoldeMap(){
   const map={};
   const ms=months();
   let carry=0;
   for(const m of ms){
     const goals=investmentGoalsTotal(m.id);
+    const projExp=projectExpensesTotal(m.id);
     const withoutGoals=Math.round((netSalary(m.id)+extraIncomeTotal(m.id)-provisionsTotal(m.id))*100)/100;
-    const hasProjectImpact=(Math.abs(goals)>0.004) || (Math.abs(carry)>0.004);
+    const hasProjectImpact=(Math.abs(goals)>0.004) || (Math.abs(carry)>0.004) || (Math.abs(projExp)>0.004);
     if(!hasProjectImpact){
-      map[m.id]={withoutGoals,raw:0,carryIn:0,solde:0};
+      map[m.id]={withoutGoals,raw:0,carryIn:0,projExp:0,solde:0};
       carry=0;
     }else{
-      const rawWithGoals=Math.round((withoutGoals-goals)*100)/100;
+      // Une dépense projet effectuée réduit le besoin restant du solde (Prj) :
+      // ex. -123368,14 € + 200 € d'achat = -123168,14 €
+      const rawWithGoals=Math.round((withoutGoals-goals+projExp)*100)/100;
       const total=Math.round((rawWithGoals+carry)*100)/100;
-      map[m.id]={withoutGoals,raw:rawWithGoals,carryIn:Math.round(carry*100)/100,solde:total};
+      map[m.id]={withoutGoals,raw:rawWithGoals,carryIn:Math.round(carry*100)/100,projExp:Math.round(projExp*100)/100,solde:total};
       carry=total<0?total:0;
     }
   }
@@ -1344,6 +1360,7 @@ function suiviBudget(isForecast=false){
                     <div class="goal-footer-left" style="grid-column:1 / 3">
                       <button type="button" class="goal-add-btn" data-goal-add="${esc(m.id)}" title="Ajouter un projet / provision (vacances, voiture…)">+</button>
                       <span class="goal-total-lbl">Projet</span>
+                      <button type="button" class="goal-auto-btn" data-open-proj-exp="${esc(m.id)}" title="Imputer des dépenses liées au projet">Dép. Prj${projectExpensesTotal(m.id)>0.004?' ('+fmt(projectExpensesTotal(m.id))+')':''}</button>
                     </div>
                     <span class="goal-total">${gSum>0.004?'−':''}${fmt(Math.abs(gSum))}</span>
                     <span></span>
@@ -1372,10 +1389,10 @@ function suiviBudget(isForecast=false){
                 <span class="k-val neg">-${fmt(Math.abs(pasVal))}</span>
                 <span class="k-val neg cumul-dbl" data-dbl-mutuelle="${esc(m.id)}" title="Double-cliquez pour modifier la Mutuelle">-${fmt(Math.abs(mutVal))}</span>
                 <div style="display:grid;grid-template-columns:1fr auto;column-gap:4px;row-gap:2px;align-items:center;justify-items:end;font-variant-numeric:tabular-nums">
-                  <span class="k-val ${soldeNoGoal>0.004?'pos':soldeNoGoal<-0.004?'neg':''}" title="Solde hors projets (sans report)">${fmt(soldeNoGoal)}</span>
+                  <span class="k-val ${soldeNoGoal>0.004?'pos':soldeNoGoal<-0.004?'neg':''}" style="padding:0 3px;border-radius:3px" title="Solde hors projets (sans report)">${fmt(soldeNoGoal)}</span>
                   <span aria-hidden="true"></span>
-                  <span class="k-val ${Math.abs(soldeVal)>0.004?(soldeVal>0.004?'pos':'neg'):'muted'}" style="${Math.abs(soldeVal)>0.004?'background:#fef08a;padding:0 3px;border-radius:3px;':''}" title="Solde avec projets (reporté si négatif)">${fmt(soldeVal)}</span>
-                  <span class="muted" style="font-size:9.5px;font-weight:600;justify-self:start">(Prj)</span>
+                  <span class="k-val cumul-dbl ${Math.abs(soldeVal)>0.004?(soldeVal>0.004?'pos':'neg'):'muted'}" data-dbl-proj-exp="${esc(m.id)}" style="padding:0 3px;border-radius:3px;${Math.abs(soldeVal)>0.004?'background:#fef08a;':''}" title="Double-cliquez pour imputer des dépenses liées au projet (réduit le solde Prj)">${fmt(soldeVal)}</span>
+                  <span class="muted cumul-dbl" data-dbl-proj-exp="${esc(m.id)}" style="font-size:9.5px;font-weight:600;justify-self:start" title="Double-cliquez pour imputer des dépenses liées au projet">(Prj)</span>
                 </div>
               </div>
             </th>`;
@@ -2111,6 +2128,8 @@ function wire(){
   document.querySelectorAll('[data-dbl-cumul]').forEach(td=>td.addEventListener('dblclick',()=>adjustCumul(td.dataset.dblCumul,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-expense]').forEach(td=>td.addEventListener('dblclick',()=>addCategoryExpense(td.dataset.dblExpense,td.dataset.dblMonth)));
   document.querySelectorAll('[data-dbl-mutuelle]').forEach(el=>el.addEventListener('dblclick',()=>editMutuelle(el.dataset.dblMutuelle)));
+  document.querySelectorAll('[data-dbl-proj-exp]').forEach(el=>el.addEventListener('dblclick',()=>openProjectExpensesModal(el.dataset.dblProjExp)));
+  document.querySelectorAll('[data-open-proj-exp]').forEach(el=>el.addEventListener('click',()=>openProjectExpensesModal(el.dataset.openProjExp)));
   document.querySelectorAll('[data-dbl-rename-cat]').forEach(el=>el.addEventListener('dblclick',()=>renameCategory(el.dataset.dblRenameCat)));
   document.querySelectorAll('[data-add-subpost]').forEach(b=>b.addEventListener('click',()=>addSubpost(b.dataset.addSubpost)));
   document.querySelectorAll('[data-rename-category]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.renameCategory)));
@@ -2642,6 +2661,64 @@ function addTransfer(){
   );
 }
 
+
+function openProjectExpensesModal(monthId){
+  const targetId=monthId||selectedMonth;
+  const list=ensureProjectExpenses(targetId);
+  const renderRows=()=>{
+    const rows=ensureProjectExpenses(targetId);
+    const total=rows.reduce((a,x)=>a+num(x.amount),0);
+    return `<div style="display:grid;gap:6px;margin-bottom:10px">
+      ${rows.length?rows.map((it,idx)=>`<div style="display:grid;grid-template-columns:1fr 90px 26px;gap:6px;align-items:center">
+        <input type="text" data-pe-label="${idx}" value="${esc(it.label||'')}" placeholder="Ex. Billets avion, hôtel…">
+        <input type="number" step="0.01" data-pe-amount="${idx}" value="${num(it.amount).toFixed(2)}" style="text-align:right">
+        <button type="button" class="danger" style="padding:4px 0;font-size:12px" data-pe-del="${idx}" title="Supprimer">×</button>
+      </div>`).join(''):`<p class="muted" style="margin:0;font-size:12.5px">Aucune dépense imputée sur ce projet pour ce mois.</p>`}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line);font-size:13px">
+      <button type="button" class="pastel-lav-btn" id="peAddRowBtn" style="padding:5px 10px;font-size:12px">+ Ajouter une dépense</button>
+      <span>Total : <strong>${fmt(total)}</strong></span>
+    </div>`;
+  };
+  const mount=()=>{
+    const body=$('#modalRoot .modal-body');
+    const bind=()=>{
+      body.querySelectorAll('[data-pe-label]').forEach(inp=>inp.addEventListener('change',()=>{
+        const r=ensureProjectExpenses(targetId)[Number(inp.dataset.peLabel)];
+        if(r) r.label=inp.value;
+      }));
+      body.querySelectorAll('[data-pe-amount]').forEach(inp=>inp.addEventListener('change',()=>{
+        const r=ensureProjectExpenses(targetId)[Number(inp.dataset.peAmount)];
+        if(r) r.amount=Math.round((Number(String(inp.value).replace(',','.'))||0)*100)/100;
+        body.innerHTML=renderRows();
+        bind();
+      }));
+      body.querySelectorAll('[data-pe-del]').forEach(btn=>btn.addEventListener('click',()=>{
+        ensureProjectExpenses(targetId).splice(Number(btn.dataset.peDel),1);
+        body.innerHTML=renderRows();
+        bind();
+      }));
+      $('#peAddRowBtn')?.addEventListener('click',()=>{
+        ensureProjectExpenses(targetId).push({label:'',amount:0});
+        body.innerHTML=renderRows();
+        bind();
+      });
+    };
+    bind();
+    $('#cancelModalBtn').onclick=closeModal;
+    $('#savePeBtn').onclick=()=>{
+      closeModal();
+      save();
+      render();
+    };
+  };
+  openModal(
+    `Dépenses projet · ${monthLabel(targetId)}`,
+    renderRows(),
+    `<button type="button" class="soft" id="cancelModalBtn">Annuler</button><button type="button" class="primary" id="savePeBtn">Enregistrer</button>`,
+    mount
+  );
+}
 
 function editMutuelle(monthId){
   const targetId=monthId||selectedMonth;
