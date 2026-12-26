@@ -398,15 +398,33 @@ th.extra-income-hdr.is-actual-current{
   margin-right:2px;
 }
 .goal-rem-tag{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  width:100%;
   font-size:10px;
   color:var(--green-ink);
   font-weight:600;
   white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.goal-rem-amt{
+  text-align:right;
+  flex:1;
+  min-width:0;
+}
+.goal-rem-sfx{
+  margin-left:3px;
+  font-size:9.5px;
+  color:var(--green-ink);
+  font-weight:700;
+  white-space:nowrap;
 }
 .goal-amt-wrap{
-  display:flex;
+  grid-column:4 / 6;
+  display:grid;
+  grid-template-columns:1fr 18px;
   align-items:center;
-  justify-content:flex-end;
   gap:2px;
   width:100%;
 }
@@ -414,6 +432,13 @@ th.extra-income-hdr.is-actual-current{
   width:100%;
   text-align:right;
   padding:2px 3px;
+}
+.goal-amt-wrap.has-del{
+  grid-column:4 / 5;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:2px;
 }
 .goal-carry-lbl{
   font-size:10.5px;
@@ -429,6 +454,8 @@ th.extra-income-hdr.is-actual-current{
   font-weight:600;
   color:var(--ink);
   white-space:nowrap;
+  width:10px;
+  text-align:right;
 }
 .goal-icon-btn{
   padding:0!important;
@@ -1523,7 +1550,7 @@ function suiviBudget(isForecast=false){
                           <button type="button" class="goal-icon-btn goal-dep-btn" data-open-proj-exp="${esc(m.id)}" data-proj-idx="${gidx}" data-proj-label="${esc(g.label||'')}" title="Imputer une dépense sur « ${esc(g.label||'Projet')} »" aria-label="Imputer une dépense projet">💸</button>
                           <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${gidx}" data-proj-label="${esc(g.label||'')}" title="Historique des dépenses « ${esc(g.label||'Projet')} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
-                        <div class="goal-amt-wrap">
+                        <div class="goal-amt-wrap has-del">
                           <input type="number" class="goal-num" step="0.01" data-goal-month="${esc(m.id)}" data-goal-idx="${gidx}" data-goal-field="amount" value="${num(g.amount).toFixed(2)}" title="Montant Projet">
                           <span class="goal-cur">€</span>
                         </div>
@@ -1544,9 +1571,9 @@ function suiviBudget(isForecast=false){
                           <button type="button" class="goal-icon-btn goal-hist-btn" data-open-proj-hist="${esc(m.id)}" data-proj-idx="${cp.srcGoalIdx}" data-proj-label="${esc(cp.label||'')}" title="Historique des dépenses « ${esc(cp.label)} » (${peCnt})" aria-label="Historique dépenses projet">🕒</button>
                         </div>
                         <div class="goal-amt-wrap">
-                          <span class="goal-rem-tag" title="Montant restant à imputer">${fmt(remaining)} Dispo</span>
+                          <span class="goal-rem-tag" title="Montant restant à imputer">${fmt(remaining)}</span>
+                          <span class="goal-rem-sfx">(D)</span>
                         </div>
-                        <span></span>
                       </div>`;
                     }).join('')}
                   </div>
@@ -2400,6 +2427,15 @@ function wire(){
 
   document.querySelectorAll('[data-goal-month]').forEach(inp=>inp.addEventListener('change',()=>{
     const mid=inp.dataset.goalMonth, idx=Number(inp.dataset.goalIdx), field=inp.dataset.goalField;
+    if(field==='label'){
+      const existingExp=ensureProjectExpenses(mid);
+      existingExp.forEach(it=>{
+        if(!it.goalLabel || !String(it.goalLabel).trim()){
+          const resolved=resolveExpenseGoalName(mid, it);
+          if(resolved) it.goalLabel=resolved;
+        }
+      });
+    }
     const list=ensureInvestmentGoals(mid);
     if(!list[idx]) return;
     if(field==='label') list[idx].label=inp.value;
@@ -2410,6 +2446,15 @@ function wire(){
   }));
   document.querySelectorAll('[data-goal-add]').forEach(btn=>btn.addEventListener('click',()=>{
     const mid=btn.dataset.goalAdd;
+    // Figer le nom de projet (goalLabel) sur les dépenses existantes du mois qui n'en ont pas encore,
+    // afin qu'un nouveau projet ajouté à l'index 0 ne récupère jamais une dépense d'un projet précédent.
+    const existingExp=ensureProjectExpenses(mid);
+    existingExp.forEach(it=>{
+      if(!it.goalLabel || !String(it.goalLabel).trim()){
+        const resolved=resolveExpenseGoalName(mid, it);
+        if(resolved) it.goalLabel=resolved;
+      }
+    });
     const list=ensureInvestmentGoals(mid);
     list.push({label:'',target:'',amount:0});
     save();
